@@ -20,7 +20,9 @@ DOTS = [(0.5, 0.5), (0.1, 0.1), (0.5, 0.1), (0.9, 0.1), (0.7, 0.3), (0.3, 0.3), 
         (0.7, 0.7), (0.9, 0.5), (0.9, 0.9), (0.5, 0.9), (0.1, 0.9)]
 SETTLE_S = 0.9
 RECORD_S = 1.1
-QUAD = [8, 9, 10, 11, 12, 13]      # iris x/y and head yaw/pitch also get squared terms
+QUAD: list[int] = []               # squared terms overfit with 13 dots: a plain linear model generalises better
+ALPHAS = (3.0, 10.0, 30.0, 100.0)  # ridge strengths tried; the best on held-out dots wins
+FIRST_SETTLE_S = 2.0               # the first dot gets longer: the eyes have to find the screen
 
 
 def _expand(z: np.ndarray) -> np.ndarray:
@@ -29,7 +31,7 @@ def _expand(z: np.ndarray) -> np.ndarray:
 
 
 class ScreenGaze:
-    def __init__(self, X: np.ndarray, Y: np.ndarray, bias: np.ndarray | None = None, alpha: float = 1.0):
+    def __init__(self, X: np.ndarray, Y: np.ndarray, bias: np.ndarray | None = None, alpha: float = 30.0):
         self.X = np.asarray(X, dtype=np.float64)
         self.Y = np.asarray(Y, dtype=np.float64)
         self.bias = np.zeros(2) if bias is None else np.asarray(bias, dtype=np.float64)
@@ -57,6 +59,35 @@ class ScreenGaze:
             errs.append(float(np.linalg.norm(p - t)))
         return float(np.mean(errs)) if errs else float("nan")
 
+    @staticmethod
+    def _dot_errors(X: np.ndarray, Y: np.ndarray, alpha: float) -> dict:
+        out = {}
+        for t in np.unique(Y.round(4), axis=0):
+            m = np.abs(Y - t).sum(1) < 1e-6
+            if m.all() or not m.any():
+                continue
+            g = ScreenGaze(X[~m], Y[~m], alpha=alpha)
+            p = np.mean([g.raw(x) for x in X[m]], axis=0)
+            out[tuple(t)] = float(np.linalg.norm(p - t))
+        return out
+
+    @classmethod
+    def fit_best(cls, X: np.ndarray, Y: np.ndarray) -> tuple["ScreenGaze", float, list]:
+        """Pick the ridge strength by held-out dots, drop up to 2 dots the eyes clearly missed, refit.
+        Returns (model, held-out error, dropped dots)."""
+        X, Y = np.asarray(X, float), np.asarray(Y, float)
+        best = min(ALPHAS, key=lambda a: np.mean(list(cls._dot_errors(X, Y, a).values())))
+        errs = cls._dot_errors(X, Y, best)
+        med = float(np.median(list(errs.values())))
+        bad = sorted((e, t) for t, e in errs.items() if e > max(0.15, 2 * med))[::-1][:2]
+        dropped = [t for _, t in bad]
+        keep = np.ones(len(Y), bool)
+        for t in dropped:
+            keep &= ~(np.abs(Y - np.array(t)).sum(1) < 1e-6)
+        X, Y = X[keep], Y[keep]
+        err = float(np.mean(list(cls._dot_errors(X, Y, best).values())))
+        return cls(X, Y, alpha=best), err, dropped
+
     def raw(self, f: np.ndarray) -> np.ndarray:
         return (_expand((np.asarray(f) - self.mu) / self.sd) @ self.W)[0] + self.bias
 
@@ -74,7 +105,7 @@ class ScreenGaze:
     def save(self, path: Path = SCREEN_CALIB) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps({"features": FEATURE_NAMES, "X": self.X.tolist(), "Y": self.Y.tolist(),
-                                    "bias": self.bias.tolist(), "saved": time.time()}))
+                                    "bias": self.bias.tolist(), "alpha": self.alpha, "saved": time.time()}))
 
     @classmethod
     def load(cls, path: Path = SCREEN_CALIB) -> "ScreenGaze | None":
@@ -83,4 +114,4 @@ class ScreenGaze:
         d = json.loads(path.read_text())
         if d.get("features") != FEATURE_NAMES:
             return None
-        return cls(np.array(d["X"]), np.array(d["Y"]), np.array(d["bias"]))
+        return cls(np.array(d["X"]), np.array(d["Y"]), np.array(d["bias"]), alpha=d.get("alpha", 30.0))

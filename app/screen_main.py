@@ -22,7 +22,7 @@ from .intent import NONE, Rules
 from .main import CONFIRM_TAIL, ROOT, Blick
 from .phrases import Phrases
 from .scenecam import SceneCam
-from .screengaze import DOTS, RECORD_S, SETTLE_S, ScreenGaze
+from .screengaze import DOTS, FIRST_SETTLE_S, RECORD_S, SETTLE_S, ScreenGaze
 
 CAREGIVER = "person"
 TILE = (0.84, 0.02, 0.99, 0.20)      # on-screen "PERSONAL" tile, top right (x0, y0, x1, y1)
@@ -132,9 +132,9 @@ class ScreenBlick(Blick):
             self.calib_dot = DOTS[0]
             self._prompt("Följ punkten med blicken")
             X, Y = [], []
-            for x, y in DOTS:
+            for i, (x, y) in enumerate(DOTS):
                 self.calib_dot = (x, y)
-                time.sleep(SETTLE_S)
+                time.sleep(FIRST_SETTLE_S if i == 0 else SETTLE_S)
                 smp = record(self.tracker, RECORD_S)
                 X.extend(smp)
                 Y.extend([(x, y)] * len(smp))
@@ -142,12 +142,13 @@ class ScreenBlick(Blick):
             if len(X) < 50:
                 self.note("error", "Kalibreringen såg inget ansikte. Kolla ansiktskameran.")
                 return
-            model = ScreenGaze(np.array(X), np.array(Y))
+            model, err, dropped = ScreenGaze.fit_best(np.array(X), np.array(Y))
             model.save()
             with self.lock:
                 self.sgaze = model
-                self.calib_err = model.holdout_err()
-            self.note("calib", f"Kalibrerad: medelfel {self.calib_err * 100:.0f} % av skärmen")
+                self.calib_err = err
+            extra = f" ({len(dropped)} punkt(er) borttagna)" if dropped else ""
+            self.note("calib", f"Kalibrerad: medelfel {err * 100:.0f} % av skärmen{extra}")
         finally:
             self.calib_dot = None
             with self.lock:
