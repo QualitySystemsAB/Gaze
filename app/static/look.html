@@ -59,6 +59,7 @@ function draw() {
   const [tx0, ty0, tx1, ty1] = sc.tile;
   Object.assign(tile.style, { left: tx0 * 100 + 'vw', top: ty0 * 100 + 'vh', width: (tx1 - tx0) * 100 + 'vw', height: (ty1 - ty0) * 100 + 'vh' });
   tile.classList.toggle('on', sc.target === 'person');
+  tile.style.display = sc.menu ? 'none' : 'flex';
 
   // calibration dot
   if (sc.calib_dot) {
@@ -66,6 +67,38 @@ function draw() {
     ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, 0, W, H);
     ctx.beginPath(); ctx.arc(x * W, y * H, r, 0, 7); ctx.fillStyle = '#ffcc33'; ctx.fill();
     ctx.beginPath(); ctx.arc(x * W, y * H, 4 * d, 0, 7); ctx.fillStyle = '#000'; ctx.fill();
+    return;
+  }
+
+  // choice menu: big tiles over the dimmed scene
+  if (sc.menu) {
+    const m = sc.menu;
+    ctx.fillStyle = 'rgba(8,10,14,.72)'; ctx.fillRect(0, 0, W, H);
+    ctx.font = `800 ${40 * d}px -apple-system, sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
+    ctx.fillText(m.title, W / 2, 0.13 * H);
+    m.options.forEach((o, i) => {
+      const [x0, y0, x1, y1] = m.tiles[i];
+      const X = x0 * W, Y = y0 * H, w = (x1 - x0) * W, h = (y1 - y0) * H;
+      const sel = m.sel === i, look = m.look === i;
+      ctx.fillStyle = o.cancel ? 'rgba(60,64,72,.85)' : 'rgba(22,27,34,.92)';
+      rr(X, Y, w, h, 24 * d); ctx.fill();
+      if (look && !sel && m.look_p > 0) { ctx.fillStyle = 'rgba(78,161,255,.35)'; rr(X, Y + h * (1 - m.look_p), w, h * m.look_p, 24 * d); ctx.fill(); }
+      ctx.lineWidth = (sel || look ? 8 : 3) * d;
+      ctx.strokeStyle = sel ? `rgba(255,204,51,${0.6 + 0.4 * Math.sin(now * 8)})` : look ? '#4ea1ff' : 'rgba(255,255,255,.5)';
+      rr(X, Y, w, h, 24 * d); ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.font = `800 ${Math.min(64, h / d * 0.3) * d}px -apple-system, sans-serif`;
+      ctx.fillText(o.label, X + w / 2, Y + h / 2 + 10 * d);
+      if (sel) {
+        ctx.font = `600 ${24 * d}px -apple-system, sans-serif`; ctx.fillStyle = '#ffcc33';
+        ctx.fillText(`Blinka två gånger för ja${m.blinks ? ' · ' + m.blinks : ''}`, X + w / 2, Y + h / 2 + 56 * d);
+      }
+    });
+    ctx.textAlign = 'start';
+    if (showDot && sc.gaze) {
+      const [gx, gy] = sc.gaze;
+      ctx.beginPath(); ctx.arc(gx * W, gy * H, 16 * d, 0, 7);
+      ctx.fillStyle = 'rgba(78,161,255,.3)'; ctx.fill();
+    }
     return;
   }
 
@@ -107,7 +140,8 @@ function render(s) {
   const det = Object.fromEntries(sc.detections.map(o => [o.label, o]));
   const o = det[iv.target] || null;
   let cls = '', html = '';
-  if (s.calibrating) { cls = 'info'; html = 'Följ punkten med blicken'; }
+  if (sc.menu) { cls = ''; html = ''; }
+  else if (s.calibrating) { cls = 'info'; html = 'Följ punkten med blicken'; }
   else if (!s.calibrated) { cls = 'info'; html = 'Tryck C för att kalibrera'; }
   else if (s.paused) { cls = 'info'; html = 'Pausad'; }
   else if (s.request) { cls = 'sent'; html = `Skickat till personal: ${s.request.word}<small>Väntar ${Math.round(s.request.waiting_s)} s</small>`; }

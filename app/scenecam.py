@@ -23,7 +23,7 @@ YOLOE_PATH = ROOT / "models" / "yoloe-11s-seg.pt"
 YOLOE_PE = ROOT / "models" / "yoloe_pe.pt"      # cached text embeddings of the class words below
 
 IGNORE = {"dining table", "bed", "couch", "chair", "laptop", "keyboard", "mouse", "tv", "potted plant", "hand", "person"}
-SKIP_NAMES = ("marker", "pen", "pencil", "hand", "wall", "table", "cable")   # named, but never offered
+SKIP_NAMES = ("marker", "pen", "pencil", "hand", "wall", "table", "cable", "laptop", "computer", "macbook", "monitor", "screen", "chair")   # named, but never offered
 KEEP_S = 0.7          # keep a box this long after the detector last saw it (stops flicker)
 REMEMBER_S = 30.0     # a name survives this long, so an object that blinks out keeps its name
 NAME_AFTER_S = 0.4    # ask Claude once an object has been steady this long
@@ -45,7 +45,7 @@ class SceneCam:
         # 4:3 uses the whole sensor: a wider view than 16:9. `source` (a PhoneFeed) replaces the camera.
         self.camera = source if source is not None else Camera(index, 1920, 1440)
         self.model, self.kind = self._load_model()
-        self.conf = conf if self.kind == "yolo" else 0.2
+        self.conf = conf if self.kind == "yolo" else 0.15
         self.min_dt = 1.0 / max_fps
         self.latest_frame: np.ndarray | None = None
         self._tracks: list[dict] = []        # {id, cls, box, conf, first, seen, name, asked}
@@ -104,10 +104,8 @@ class SceneCam:
         t = {"id": self._next_id, "cls": cls, "box": box, "conf": conf, "first": now, "seen": now,
              "name": None, "asked": False}
         self._next_id += 1
-        cx, cy = _centre(box)
-        for g in self._gone:      # same place, recently lost: it is the same object
-            gx, gy = _centre(g["box"])
-            if g["name"] is not None and abs(gx - cx) < 0.12 and abs(gy - cy) < 0.12:
+        for g in self._gone:      # same place and size, recently lost: it is the same object
+            if g["name"] is not None and _iou(g["box"], box) > 0.4:
                 t["name"], t["asked"] = g["name"], True
                 self._gone.remove(g)
                 break
@@ -149,7 +147,10 @@ class SceneCam:
                 if cls in IGNORE:
                     continue
                 x0, y0, x1, y1 = (float(v) for v in b.xyxy[0])
-                dets.append((float(b.conf), cls, (x0 / w, y0 / h, x1 / w, y1 / h)))
+                box = (x0 / w, y0 / h, x1 / w, y1 / h)
+                if box[3] - box[1] > 0.75 or (box[2] - box[0]) * (box[3] - box[1]) > 0.3:
+                    continue                          # the laptop lid or the background, not a thing on the table
+                dets.append((float(b.conf), cls, box))
             with self._lock:
                 used: set = set()
                 for c, cls, box in sorted(dets, reverse=True):

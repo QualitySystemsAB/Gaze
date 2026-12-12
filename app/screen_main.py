@@ -19,7 +19,7 @@ import numpy as np
 
 from . import voice
 from .calib import record
-from .intent import NONE, Rules
+from .intent import NONE, BlinkDetector, Rules
 from .main import CONFIRM_TAIL, ROOT, Blick
 from .phrases import Phrases
 from .scenecam import SceneCam
@@ -29,6 +29,12 @@ CAREGIVER = "person"
 TILE = (0.84, 0.02, 0.99, 0.20)      # on-screen "PERSONAL" tile, top right (x0, y0, x1, y1)
 SNAP = 0.12                           # gaze within this distance (screen units) of a box counts as on it
 STICK = 1.6                           # the current target keeps hold until the gaze is this much further away
+# Choice menu: after looking at an object, Claude's 3 choices plus "Avbryt" fill the screen as big tiles.
+MENU_TILES = [(0.05, 0.22, 0.48, 0.55), (0.52, 0.22, 0.95, 0.55), (0.05, 0.59, 0.48, 0.92), (0.52, 0.59, 0.95, 0.92)]
+MENU_DWELL_S = 1.2                    # look at a tile this long to pick it
+MENU_CONFIRM_S = 6.0                  # then blink twice within this time, or the pick is dropped
+MENU_TIMEOUT_S = 15.0                 # nothing picked: the menu closes
+CANCEL = {"word": "AVBRYT", "label_sv": "Avbryt", "request_sv": "", "cancel": True}
 
 
 class PhraseMap(dict):
@@ -69,6 +75,7 @@ class ScreenBlick(Blick):
         self.gaze_pt: tuple[float, float] | None = None
         self.gaze_target = NONE
         self.calib_dot: tuple[float, float] | None = None
+        self.menu: dict | None = None
         self.calib_err: float | None = self.sgaze.holdout_err() if self.sgaze is not None else None
 
     def start(self) -> "ScreenBlick":
@@ -96,10 +103,92 @@ class ScreenBlick(Blick):
                 if key not in done:
                     done.add(key)
                     try:
-                        voice.pregenerate([p["question_sv"] + CONFIRM_TAIL, p["request_sv"]])
+                        lines = [p["question_sv"] + CONFIRM_TAIL, p["request_sv"], p.get("menu_sv", "")]
+                        for o in p.get("options", []):
+                            lines += [o["label_sv"] + "? Blinka två gånger.", o["request_sv"]]
+                        voice.pregenerate([x for x in lines if x])
                     except Exception as e:
                         print(f"[voice] {e!r}")
             time.sleep(0.5)
+
+    # ---- choice menu ----
+    def handle(self, e: dict) -> None:
+        if e["type"] == "ask" and e.get("target") not in (None, CAREGIVER):
+            p = self.phrases.get(e["target"])
+            if p.get("options"):
+                self._open_menu(e["target"], p, e.get("signals", {}))
+                return
+        super().handle(e)
+
+    def _open_menu(self, label: str, p: dict, signals: dict) -> None:
+        self.engine.reset()
+        opts = list(p["options"][:3]) + [CANCEL]
+        self.menu = {"target": label, "title": p.get("menu_sv") or p["question_sv"], "opts": opts,
+                     "since": time.monotonic(), "look": None, "look_since": 0.0, "sel": None, "sel_since": 0.0,
+                     "blinks": [], "bd": BlinkDetector(self.rules)}
+        self.intent_view.update(state="menu", target=label, progress=1.0, blinks=0)
+        self.a.state("ASK", p["word"])
+        self.note("ask", f"{p['word']}: välj med blicken ({', '.join(o['label_sv'] for o in opts[:3])}) {self._why(signals)}")
+        self.a.say(self.menu["title"])
+
+    def _close_menu(self, say: str | None = "Okej.") -> None:
+        self.menu = None
+        self.engine.reset()
+        self.intent_view.update(state="watch", target=None, progress=0.0, blinks=0)
+        self.a.state("IDLE")
+        if say:
+            self.a.say(say)
+
+    def _menu_step(self, t: float, g, blink: float) -> None:
+        m = self.menu
+        if m is None:
+            return
+        look = None
+        if g is not None:
+            for i, (x0, y0, x1, y1) in enumerate(MENU_TILES[:len(m["opts"])]):
+                if x0 - 0.03 <= g[0] <= x1 + 0.03 and y0 - 0.03 <= g[1] <= y1 + 0.03:
+                    look = i
+                    break
+        if look != m["look"]:
+            m["look"], m["look_since"] = look, t
+        if m["sel"] is None and t - m["since"] > MENU_TIMEOUT_S:
+            self.note("no", f"{m['target']}: inget valt")
+            self._close_menu()
+            return
+        if look is not None and look != m["sel"] and t - m["look_since"] >= MENU_DWELL_S:
+            o = m["opts"][look]
+            if o.get("cancel"):
+                self.note("no", f"{m['target']}: avbröt")
+                self._close_menu()
+                return
+            m["sel"], m["sel_since"], m["blinks"] = look, t, []
+            self.a.state("ASK", o["word"])
+            self.a.say(o["label_sv"] + "? Blinka två gånger.")
+        if m["sel"] is not None:
+            if t - m["sel_since"] > MENU_CONFIRM_S:
+                m["sel"] = None
+                return
+            if m["bd"].update(t, blink) and t - m["sel_since"] > 0.3:
+                m["blinks"] = [b for b in m["blinks"] if t - b <= self.rules.double_blink_s] + [t]
+                self.intent_view["blinks"] = len(m["blinks"])
+                if len(m["blinks"]) >= 2:
+                    o = m["opts"][m["sel"]]
+                    target = {"id": m["target"], "word": o["word"], "request_sv": o["request_sv"]}
+                    self.note("yes", f"{o['word']}: ja (dubbelblink)")
+                    self.menu = None
+                    self.engine.reset()
+                    route = self.router.request(target)
+                    self.intent_view.update(state="spoken" if route == "spoken" else "routed", target=m["target"])
+
+    def on_sample(self, s) -> None:
+        with self.lock:
+            if self.menu is not None and not (self.paused or self.calibrating):
+                g = self.sgaze.predict(s.features) if (self.sgaze is not None and s.face) else None
+                self.gaze_pt = g
+                self._update_snapshot(s, None)
+                self._menu_step(s.t, g, s.blink)
+                return
+        super().on_sample(s)
 
     # ---- where the person looks ----
     def locate(self, s):
@@ -204,7 +293,21 @@ class ScreenBlick(Blick):
             "scene_fps": self.scene.fps if self.scene else 0.0,
             "tile": TILE,
             "error": None if self.calib_err is None else round(self.calib_err, 3),
+            "menu": self._menu_view(),
         }
+
+    def _menu_view(self) -> dict | None:
+        m = self.menu
+        if m is None:
+            return None
+        now = time.monotonic()
+        lp = 0.0
+        if m["look"] is not None and m["look"] != m["sel"]:
+            lp = min(1.0, (now - m["look_since"]) / MENU_DWELL_S)
+        return {"title": m["title"], "target": m["target"],
+                "options": [{"label": o["label_sv"], "word": o["word"], "cancel": bool(o.get("cancel"))} for o in m["opts"]],
+                "tiles": MENU_TILES[:len(m["opts"])], "look": m["look"], "look_p": round(lp, 2), "sel": m["sel"],
+                "blinks": len(m["blinks"])}
 
 
 def main() -> None:

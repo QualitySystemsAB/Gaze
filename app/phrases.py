@@ -45,8 +45,23 @@ SCHEMA = {
         "name_sv": {"type": "string", "description": "the object in Swedish with definite article, e.g. koppen"},
         "question_sv": {"type": "string", "description": "short yes/no question in Swedish to the person, e.g. Vill du ha vatten?"},
         "request_sv": {"type": "string", "description": "the request in first person, said aloud to a nurse, e.g. Jag är törstig. Kan jag få vatten?"},
+        "menu_sv": {"type": "string", "description": "short question shown above the choices, e.g. Vad vill du med vattnet?"},
+        "options": {
+            "type": "array",
+            "description": "exactly 3 different things the person may want with this object, most likely first",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "word": {"type": "string", "description": "UPPERCASE ASCII, max 8 letters, for the LED screen, e.g. DRICKA"},
+                    "label_sv": {"type": "string", "description": "1 to 3 words on a big button, e.g. Dricka"},
+                    "request_sv": {"type": "string", "description": "first person, said aloud to a nurse, e.g. Jag vill dricka lite vatten."},
+                },
+                "required": ["word", "label_sv", "request_sv"],
+                "additionalProperties": False,
+            },
+        },
     },
-    "required": ["word", "name_sv", "question_sv", "request_sv"],
+    "required": ["word", "name_sv", "question_sv", "request_sv", "menu_sv", "options"],
     "additionalProperties": False,
 }
 
@@ -54,7 +69,8 @@ PROMPT = """Du hjälper Blick, ett kommunikationshjälpmedel för en person som 
 En kamera har sett ett föremål vid sängen och personen tittar på det. Objektdetektorn kallar det: "{label}".
 Vad vill personen troligen? Tänk på det vanligaste behovet (en kopp betyder ofta att hen är törstig och vill ha vatten).
 Skriv kort, vänligt och enkelt, på korrekt svenska med å, ä och ö i name_sv, question_sv och request_sv.
-Endast fältet word är ASCII utan å, ä, ö."""
+Ge också tre olika saker personen kan vilja med föremålet (options), t.ex. för vatten: Dricka, Fylla på, Ta bort.
+Endast fälten word är ASCII utan å, ä, ö."""
 
 
 def _builtin(label: str) -> dict:
@@ -82,13 +98,14 @@ class Phrases:
 
     def ready(self, label: str) -> bool:
         """True once the phrase is final: Claude has answered, or Claude is not available."""
-        return label in self.cache or self._client is None
+        return (label in self.cache and "options" in self.cache[label]) or self._client is None
 
     def get(self, label: str) -> dict:
         """Phrase for a label right now (cached Claude answer, else built-in); starts a Claude lookup if new."""
         with self._lock:
             hit = self.cache.get(label)
-            if hit is None and label not in self._pending and self._client is not None:
+            stale = hit is not None and "options" not in hit      # cached before the choice menu existed
+            if (hit is None or stale) and label not in self._pending and self._client is not None:
                 self._pending.add(label)
                 threading.Thread(target=self._ask_claude, args=(label,), daemon=True).start()
         return hit or _builtin(label)
@@ -106,8 +123,13 @@ class Phrases:
                 raise RuntimeError(f"stop_reason {r.stop_reason}")
             data = json.loads(next(b.text for b in r.content if b.type == "text"))
             word = "".join(c for c in data["word"].upper() if c.isascii() and c.isalpha())[:8] or _builtin(label)["word"]
+            opts = []
+            for o in data.get("options", [])[:3]:
+                w = "".join(c for c in o["word"].upper() if c.isascii() and c.isalpha())[:8] or word
+                opts.append({"word": w, "label_sv": o["label_sv"].strip(), "request_sv": o["request_sv"].strip()})
             entry = {"id": label, "word": word, "name_sv": data["name_sv"], "question_sv": data["question_sv"],
-                     "request_sv": data["request_sv"], "source": "Claude"}
+                     "request_sv": data["request_sv"], "menu_sv": data.get("menu_sv", ""), "options": opts,
+                     "source": "Claude"}
             with self._lock:
                 self.cache[label] = entry
                 CACHE.parent.mkdir(parents=True, exist_ok=True)
