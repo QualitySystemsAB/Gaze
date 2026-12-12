@@ -36,7 +36,7 @@ PROMPT = ("This is a cropped photo of one object on a table next to a patient's 
 
 class Namer:
     def __init__(self):
-        self._q: queue.Queue = queue.Queue()
+        self._q: queue.LifoQueue = queue.LifoQueue()     # newest first: the objects on screen now
         self._client = None
         try:
             import anthropic
@@ -45,18 +45,22 @@ class Namer:
             self._client = anthropic.Anthropic()
         except Exception as e:
             print(f"[namer] no Claude client ({e})")
-        threading.Thread(target=self._work, name="namer", daemon=True).start()
+        for i in range(3):                                   # Opus takes 1 to 3 s a call: name several at once
+            threading.Thread(target=self._work, name=f"namer{i}", daemon=True).start()
 
     @property
     def online(self) -> bool:
         return self._client is not None
 
-    def submit(self, crop: np.ndarray, done: Callable[[str | None], None]) -> None:
-        self._q.put((crop, done))
+    def submit(self, crop: np.ndarray, done: Callable[[str | None], None],
+               alive: Callable[[], bool] | None = None) -> None:
+        self._q.put((crop, done, alive))
 
     def _work(self) -> None:
         while True:
-            crop, done = self._q.get()
+            crop, done, alive = self._q.get()
+            if alive is not None and not alive():
+                continue                      # the object left the picture (or the camera moved): skip it
             name = None
             try:
                 name = self._ask(crop)

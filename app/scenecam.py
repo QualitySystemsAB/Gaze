@@ -127,7 +127,7 @@ class SceneCam:
             if name:
                 print(f"[scene] {t['cls']} -> {name}")
 
-        self.namer.submit(crop.copy(), done)
+        self.namer.submit(crop.copy(), done, alive=lambda t=t: any(x is t for x in self._tracks))
 
     def _run(self) -> None:
         last_seq, times = -1, []
