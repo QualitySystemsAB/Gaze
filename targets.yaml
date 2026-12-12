@@ -6,24 +6,28 @@ targets:
     name_sv: vattenglaset
     word: VATTEN
     request_sv: Jag är törstig. Kan jag få vatten?
+    question_sv: Vill du ha vatten?
     position_hint: vänster, bordshöjd
   - id: filt
     name_sv: filten
     word: FILT
     request_sv: Jag fryser. Kan jag få filten?
-    position_hint: vänster, hylla
+    question_sv: Vill du ha filten?
+    position_hint: vänster, högt
   - id: toalett
     name_sv: TOALETT-kortet
     word: TOALETT
     request_sv: Jag behöver gå på toaletten.
-    position_hint: höger, hylla
-  - id: telefon
-    name_sv: telefonen
-    word: TELEFON
-    request_sv: Kan jag få min telefon?
-    position_hint: höger, bordshöjd
+    question_sv: Vill du gå på toaletten?
+    position_hint: höger, högt
+  # Add as a 5th target (top centre) only once 4 are reliable:
+  # - id: telefon
+  #   name_sv: telefonen
+  #   word: TELEFON
+  #   request_sv: Kan jag få min telefon?
+  #   position_hint: mitten, högt
   - id: caregiver
     name_sv: stolen där personalen sitter
     word: PERSONAL
     request_sv: Kan du komma hit?
-    position_hint: mitten, framför
+    position_hint: höger, lågt

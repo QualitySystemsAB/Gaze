@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blick</title>
+<style>
+  :root {
+    --bg: #0e1116; --panel: #171b22; --line: #262c36; --fg: #e9edf2; --dim: #8a94a3;
+    --blue: #4ea1ff; --yellow: #ffcc33; --green: #3ddc84; --orange: #ff8a3d; --red: #ff5d5d;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 18px/1.35 -apple-system, BlinkMacSystemFont, "Inter", sans-serif; }
+  header { display: flex; align-items: center; gap: 14px; padding: 14px 22px; border-bottom: 1px solid var(--line); }
+  header h1 { margin: 0 18px 0 0; font-size: 30px; letter-spacing: .5px; }
+  .chip { padding: 5px 12px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); color: var(--dim); font-size: 15px; }
+  .chip.ok { color: var(--green); border-color: #1f4d34; }
+  .chip.bad { color: var(--red); border-color: #5a2626; }
+  main { display: grid; grid-template-columns: minmax(380px, 0.9fr) 1.4fr; gap: 18px; padding: 18px 22px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
+  #cam { width: 100%; border-radius: 12px; display: block; background: #000; aspect-ratio: 16/9; object-fit: cover; }
+  #status { margin-top: 14px; font-size: 34px; font-weight: 700; min-height: 1.4em; }
+  #substatus { color: var(--dim); font-size: 20px; min-height: 1.3em; }
+  #room { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); gap: 16px; height: 420px; }
+  .target { position: relative; border-radius: 16px; background: #11151b; border: 2px solid var(--line); padding: 16px; overflow: hidden; transition: border-color .15s, box-shadow .15s; }
+  .target .word { font-size: 38px; font-weight: 800; letter-spacing: 1px; position: relative; z-index: 1; }
+  .target .name { color: var(--dim); font-size: 16px; position: relative; z-index: 1; }
+  .target .fill { position: absolute; left: 0; bottom: 0; width: 100%; height: 0; background: linear-gradient(0deg, rgba(78,161,255,.45), rgba(78,161,255,.15)); transition: height .12s; }
+  .target .prob { position: absolute; left: 16px; right: 16px; bottom: 14px; height: 10px; background: #222833; border-radius: 6px; z-index: 1; }
+  .target .prob > div { height: 100%; width: 0; background: var(--blue); border-radius: 6px; transition: width .1s; }
+  .target.gaze { border-color: var(--blue); box-shadow: 0 0 0 4px rgba(78,161,255,.25); }
+  .target.ask { border-color: var(--yellow); box-shadow: 0 0 0 6px rgba(255,204,51,.3); animation: pulse 1s infinite; }
+  .target.sent { border-color: var(--orange); }
+  .target.coming { border-color: var(--green); box-shadow: 0 0 0 6px rgba(61,220,132,.3); }
+  .target.caregiver .word { color: var(--dim); }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 12px rgba(255,204,51,.12); } }
+  .lower { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 18px; }
+  h2 { margin: 0 0 10px; font-size: 16px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--dim); }
+  #log { list-style: none; margin: 0; padding: 0; font-size: 17px; max-height: 260px; overflow: hidden; }
+  #log li { padding: 5px 0; border-bottom: 1px solid var(--line); display: flex; gap: 10px; }
+  #log .t { color: var(--dim); font-variant-numeric: tabular-nums; }
+  #log .k-yes .x, #log .k-coming .x { color: var(--green); }
+  #log .k-ask .x { color: var(--yellow); }
+  #log .k-paged .x, #log .k-escalated .x { color: var(--orange); }
+  #learned .big { font-size: 22px; font-weight: 700; margin-bottom: 8px; }
+  #learned .sig { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
+  #learned .bar { height: 10px; background: var(--green); border-radius: 6px; }
+  .demo { font-size: 12px; color: var(--orange); border: 1px solid var(--orange); border-radius: 6px; padding: 1px 6px; margin-left: 8px; vertical-align: middle; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+  button { background: #222833; color: var(--fg); border: 1px solid var(--line); border-radius: 10px; padding: 9px 14px; font-size: 15px; cursor: pointer; }
+  button:hover { border-color: var(--blue); }
+  .privacy { color: var(--dim); font-size: 14px; margin-top: 10px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Blick</h1>
+  <span class="chip" id="c-fps">- fps</span>
+  <span class="chip" id="c-face">ansikte</span>
+  <span class="chip" id="c-a">sängenhet</span>
+  <span class="chip" id="c-b">personsökare</span>
+  <span class="chip" id="c-presence">vid sängen</span>
+  <span class="chip" id="c-rules">regler</span>
+</header>
+<main>
+  <section>
+    <div class="panel">
+      <img id="cam" src="/video" alt="kamera">
+      <div id="status">Startar...</div>
+      <div id="substatus"></div>
+      <div class="controls">
+        <button onclick="post('/api/calibrate')">Kalibrera</button>
+        <button onclick="post('/api/drift')">Driftfix</button>
+        <button onclick="post('/api/pause')" id="b-pause">Paus</button>
+        <span id="testbtns"></span>
+      </div>
+      <div class="privacy">Ansiktsvideon lämnar aldrig datorn och sparas aldrig. Personsökaren visar bara ord.</div>
+    </div>
+  </section>
+  <section>
+    <div class="panel"><div id="room"></div></div>
+    <div class="lower">
+      <div class="panel"><h2>Händelser</h2><ul id="log"></ul></div>
+      <div class="panel" id="learned"><h2>Lärande</h2><div id="learned-body"></div></div>
+    </div>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let built = false;
+function post(url) { fetch(url, { method: 'POST' }); }
+
+function cell(hint) {
+  hint = (hint || '').toLowerCase();
+  const col = hint.includes('vänster') ? 1 : hint.includes('höger') ? 3 : 2;
+  const high = /högt|hylla|vägg|upp/.test(hint);
+  return { col, row: high ? 1 : 2 };
+}
+
+function build(s) {
+  const room = $('room');
+  room.innerHTML = '';
+  const tb = $('testbtns');
+  tb.innerHTML = '';
+  for (const t of s.targets) {
+    const d = document.createElement('div');
+    d.className = 'target' + (t.id === s.caregiver_id ? ' caregiver' : '');
+    d.id = 't-' + t.id;
+    const c = cell(t.position_hint);
+    d.style.gridColumn = c.col; d.style.gridRow = c.row;
+    d.innerHTML = `<div class="fill"></div><div class="word">${t.word}</div><div class="name">${t.name_sv}</div><div class="prob"><div></div></div>`;
+    room.appendChild(d);
+    if (t.id !== s.caregiver_id) {
+      const b = document.createElement('button');
+      b.textContent = 'Test ' + t.word;
+      b.onclick = () => post('/api/test-request?target=' + t.id);
+      tb.appendChild(b);
+    }
+  }
+  built = true;
+}
+
+const STATUS = {
+  watch: ['Tittar runt', 'Att titta är inte att be.'],
+  focus: ['Fokus', ''],
+  ask: ['Frågar', 'Blinka två gånger för ja.'],
+  confirm: ['Väntar på svar', 'Blinka två gånger för ja.'],
+  yes: ['Ja', ''],
+  routed: ['Skickat', ''],
+  spoken: ['Sagt högt vid sängen', ''],
+  coming: ['Hjälp kommer', ''],
+  paused: ['Pausad', 'Paus från knappen vid sängen.'],
+};
+
+function render(s) {
+  if (!built && s.targets) build(s);
+  const chip = (id, text, ok) => { const e = $(id); e.textContent = text; e.className = 'chip ' + (ok === true ? 'ok' : ok === false ? 'bad' : ''); };
+  chip('c-fps', `${s.fps} fps`, s.fps >= 15);
+  chip('c-face', s.face ? 'ansikte' : 'inget ansikte', s.face);
+  chip('c-a', 'sängenhet', s.boards.a);
+  chip('c-b', 'personsökare USB', s.boards.b ? true : undefined);
+  const mm = s.presence.mm;
+  chip('c-presence', s.presence.present ? `någon vid sängen (${mm} mm)` : 'ingen vid sängen', s.presence.present ? true : undefined);
+  chip('c-rules', s.calibrated ? `regler: ${s.rules}` : 'ej kalibrerad', s.calibrated ? undefined : false);
+
+  const iv = s.intent;
+  const byId = Object.fromEntries(s.targets.map(t => [t.id, t]));
+  for (const t of s.targets) {
+    const d = $('t-' + t.id);
+    if (!d) continue;
+    const p = s.gaze.probs[t.id] || 0;
+    d.querySelector('.prob > div').style.width = (p * 100).toFixed(0) + '%';
+    const isTarget = iv.target === t.id;
+    d.querySelector('.fill').style.height = (isTarget && iv.state === 'focus' ? iv.progress * 100 : 0) + '%';
+    d.classList.toggle('gaze', s.gaze.target === t.id);
+    d.classList.toggle('ask', isTarget && (iv.state === 'ask' || iv.state === 'confirm'));
+    d.classList.toggle('sent', s.request && s.request.word === t.word);
+    d.classList.toggle('coming', isTarget && iv.state === 'coming');
+  }
+
+  let [title, sub] = STATUS[iv.state] || ['', ''];
+  const word = iv.target && byId[iv.target] ? byId[iv.target].word : '';
+  if (s.calibrating) { title = 'Kalibrerar'; sub = 'Följ rösten.'; }
+  else if (!s.calibrated) { title = 'Inte kalibrerad'; sub = 'Tryck Kalibrera.'; }
+  else if (s.request) {
+    title = `Skickat till personal: ${s.request.word}`;
+    sub = `Väntar ${Math.round(s.request.waiting_s)} s` + (s.request.escalated ? ', sagt högt' : '');
+  } else if (word && iv.state !== 'watch') {
+    title = `${title}: ${word}`;
+    if (iv.state === 'confirm') sub = `Blinka två gånger för ja. Blinkningar: ${iv.blinks}`;
+  }
+  $('status').textContent = title;
+  $('substatus').textContent = sub;
+  $('b-pause').textContent = s.paused ? 'Starta igen' : 'Paus';
+
+  $('log').innerHTML = s.log.map(e => `<li class="k-${e.kind}"><span class="t">${e.t}</span><span class="x">${e.text}</span></li>`).join('');
+
+  const L = s.learned;
+  if (L.strongest && L.strongest.length) {
+    const max = Math.max(...L.strongest.map(x => x.weight));
+    $('learned-body').innerHTML =
+      `<div class="big">Blick har lärt sig Annas mönster${L.demo ? '<span class="demo">demodata</span>' : ''}</div>` +
+      `<div style="color:var(--dim);margin-bottom:8px">${L.n} bekräftade eller avvisade frågor. Starkast signal:</div>` +
+      L.strongest.map(x => `<div class="sig"><div class="bar" style="width:${(x.weight / max * 140).toFixed(0)}px"></div>${x.signal}</div>`).join('');
+  } else {
+    $('learned-body').innerHTML = `<div style="color:var(--dim)">Lär sig efter 10 svar (${L.n} hittills).</div>`;
+  }
+}
+
+function connect() {
+  const ws = new WebSocket(`ws://${location.host}/ws`);
+  ws.onmessage = (m) => { const s = JSON.parse(m.data); if (s && s.targets) render(s); };
+  ws.onclose = () => setTimeout(connect, 1000);
+}
+connect();
+</script>
+</body>
+</html>

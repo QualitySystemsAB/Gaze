@@ -195,7 +195,7 @@ class IntentEngine:
     def _should_ask(self, s: dict) -> bool:
         if self._rule_progress(s) >= 1.0:
             p = self.learner.p_yes(s)
-            return p is None or p >= 0.35          # learned: veto asks this person usually says no to
+            return p is None or p >= 0.2           # learned: veto asks this person almost always says no to
         p = self.learner.p_yes(s)
         # learned: allow an earlier ask when this person's pattern is strong
         return p is not None and p >= 0.85 and self._rule_progress(s) >= 0.6
