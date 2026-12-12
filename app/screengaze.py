@@ -1,0 +1,72 @@
+"""Gaze on the screen: a 9-dot calibration maps the face features to a point (x, y) in 0..1 screen
+coordinates with ridge regression (numpy). Saved to data/screen_calib.json.
+"""
+
+from __future__ import annotations
+
+import json
+import time
+from pathlib import Path
+
+import numpy as np
+
+from .gaze import FEATURE_NAMES
+
+ROOT = Path(__file__).resolve().parent.parent
+SCREEN_CALIB = ROOT / "data" / "screen_calib.json"
+
+# 3x3 grid, centre first so the eyes start in a natural place
+DOTS = [(0.5, 0.5), (0.1, 0.1), (0.5, 0.1), (0.9, 0.1), (0.9, 0.5), (0.9, 0.9), (0.5, 0.9), (0.1, 0.9), (0.1, 0.5)]
+SETTLE_S = 0.9
+RECORD_S = 1.1
+QUAD = [8, 9, 10, 11, 12, 13]      # iris x/y and head yaw/pitch also get squared terms
+
+
+def _expand(z: np.ndarray) -> np.ndarray:
+    z = np.atleast_2d(z)
+    return np.hstack([z, z[:, QUAD] ** 2, np.ones((len(z), 1))])
+
+
+class ScreenGaze:
+    def __init__(self, X: np.ndarray, Y: np.ndarray, bias: np.ndarray | None = None, alpha: float = 1.0):
+        self.X = np.asarray(X, dtype=np.float64)
+        self.Y = np.asarray(Y, dtype=np.float64)
+        self.bias = np.zeros(2) if bias is None else np.asarray(bias, dtype=np.float64)
+        self.alpha = alpha
+        self.mu = self.X.mean(0)
+        self.sd = self.X.std(0) + 1e-3
+        A = _expand((self.X - self.mu) / self.sd)
+        reg = alpha * np.eye(A.shape[1])
+        reg[-1, -1] = 0.0
+        self.W = np.linalg.solve(A.T @ A + reg, A.T @ self.Y)
+        self._smooth: np.ndarray | None = None
+        resid = A @ self.W - self.Y
+        self.train_err = float(np.sqrt((resid ** 2).sum(1)).mean())   # mean error in screen units
+
+    def raw(self, f: np.ndarray) -> np.ndarray:
+        return (_expand((np.asarray(f) - self.mu) / self.sd) @ self.W)[0] + self.bias
+
+    def predict(self, f: np.ndarray, ema: float = 0.3) -> tuple[float, float]:
+        p = np.clip(self.raw(f), -0.05, 1.05)
+        self._smooth = p if self._smooth is None else ema * p + (1 - ema) * self._smooth
+        return float(self._smooth[0]), float(self._smooth[1])
+
+    def recenter(self, samples: np.ndarray, target=(0.5, 0.5)) -> None:
+        """Drift fix: look at the centre dot; shift every prediction by the difference."""
+        self.bias = np.zeros(2)
+        got = np.mean([self.raw(s) for s in samples], axis=0)
+        self.bias = np.asarray(target) - got
+
+    def save(self, path: Path = SCREEN_CALIB) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({"features": FEATURE_NAMES, "X": self.X.tolist(), "Y": self.Y.tolist(),
+                                    "bias": self.bias.tolist(), "saved": time.time()}))
+
+    @classmethod
+    def load(cls, path: Path = SCREEN_CALIB) -> "ScreenGaze | None":
+        if not path.exists():
+            return None
+        d = json.loads(path.read_text())
+        if d.get("features") != FEATURE_NAMES:
+            return None
+        return cls(np.array(d["X"]), np.array(d["Y"]), np.array(d["bias"]))

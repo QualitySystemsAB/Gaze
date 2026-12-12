@@ -31,7 +31,7 @@ def question_for(t: dict) -> str:
 
 
 class Blick:
-    def __init__(self, strict: bool = False):
+    def __init__(self, strict: bool = False, camera_index: int | None = None):
         load_dotenv(ROOT / ".env")
         self.person = os.environ.get("PERSON", "anna")
         self.targets = load_targets()
@@ -45,7 +45,7 @@ class Blick:
         bport = os.environ.get("BOARD_B_PORT")
         self.b = BoardLink("B", bport, on_event=self.on_board_event) if bport else None
         self.router = Router(self.a, self.b, notify=self.note)
-        self.tracker = GazeTracker()
+        self.tracker = GazeTracker(camera_index=camera_index)
         self.lock = threading.RLock()
         self.log: deque = deque(maxlen=40)
         self.paused = False
@@ -82,11 +82,19 @@ class Blick:
         print(f"[{kind}] {text}")
 
     # ---------------------------------------------------------------- per frame
+    def locate(self, s):
+        """Which target the person looks at in this frame: (target id or NONE, classifier prediction)."""
+        pred = self.clf.predict(s.features) if (self.clf is not None and s.face) else None
+        return (pred.target if pred else NONE), pred
+
+    def ready(self) -> bool:
+        return self.clf is not None
+
     def on_sample(self, s) -> None:
         with self.lock:
-            pred = self.clf.predict(s.features) if (self.clf is not None and s.face) else None
+            target, pred = self.locate(s)
             self._update_snapshot(s, pred)
-            if self.paused or self.calibrating or self.clf is None:
+            if self.paused or self.calibrating or not self.ready():
                 return
             if self._qdone:
                 self._qdone = False
@@ -97,7 +105,7 @@ class Blick:
                 # the request is finished (spoken, answered or done at the bed): back to watching
                 self.intent_view.update(state="watch", target=None, progress=0.0)
                 self.a.state("IDLE")
-            for e in self.engine.update(s.t, pred.target if pred else NONE, s.blink):
+            for e in self.engine.update(s.t, target, s.blink):
                 self.handle(e)
 
     def handle(self, e: dict) -> None:

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<title>Blick: titta</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, "Inter", sans-serif; color: #fff; }
+  #scene, #ov { position: fixed; inset: 0; width: 100vw; height: 100vh; }
+  #scene { object-fit: fill; }
+  #tile { position: fixed; border: 3px solid rgba(255,255,255,.55); border-radius: 18px; display: flex; align-items: center; justify-content: center;
+          font-weight: 800; font-size: 26px; letter-spacing: 1px; background: rgba(20,24,30,.55); transition: all .15s; }
+  #tile.on { border-color: #4ea1ff; background: rgba(78,161,255,.35); }
+  #banner { position: fixed; left: 50%; bottom: 7vh; transform: translateX(-50%); padding: 18px 34px; border-radius: 20px; font-size: 44px; font-weight: 800;
+            background: rgba(14,17,22,.82); border: 3px solid transparent; display: none; text-align: center; max-width: 86vw; }
+  #banner small { display: block; font-size: 24px; font-weight: 600; opacity: .85; margin-top: 6px; }
+  #banner.ask { border-color: #ffcc33; display: block; }
+  #banner.sent { border-color: #ff8a3d; display: block; }
+  #banner.ok { border-color: #3ddc84; display: block; }
+  #banner.info { border-color: #4ea1ff; display: block; }
+  #bar { position: fixed; left: 14px; top: 12px; font-size: 14px; background: rgba(0,0,0,.55); padding: 6px 12px; border-radius: 10px; opacity: .8; }
+  #help { position: fixed; left: 14px; bottom: 12px; font-size: 13px; background: rgba(0,0,0,.55); padding: 6px 12px; border-radius: 10px; opacity: .7; }
+</style>
+</head>
+<body>
+<img id="scene" src="/scene" alt="">
+<canvas id="ov"></canvas>
+<div id="tile">PERSONAL</div>
+<div id="banner"></div>
+<div id="bar"></div>
+<div id="help">F helskärm · C kalibrera · D driftfix · G blickpunkt · P paus</div>
+<script>
+const cv = document.getElementById('ov'), ctx = cv.getContext('2d');
+const banner = document.getElementById('banner'), bar = document.getElementById('bar'), tile = document.getElementById('tile');
+let S = null, showDot = true, t0 = performance.now();
+
+function resize() { cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio; }
+addEventListener('resize', resize); resize();
+
+const post = (u) => fetch(u, { method: 'POST' });
+addEventListener('keydown', (e) => {
+  const k = e.key.toLowerCase();
+  if (k === 'f') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  if (k === 'c') post('/api/calibrate');
+  if (k === 'd') post('/api/drift');
+  if (k === 'p') post('/api/pause');
+  if (k === 'g') showDot = !showDot;
+});
+
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+
+function draw() {
+  requestAnimationFrame(draw);
+  const W = cv.width, H = cv.height, d = devicePixelRatio;
+  ctx.clearRect(0, 0, W, H);
+  if (!S || !S.screen) return;
+  const sc = S.screen, iv = S.intent, now = (performance.now() - t0) / 1000;
+
+  // PERSONAL tile
+  const [tx0, ty0, tx1, ty1] = sc.tile;
+  Object.assign(tile.style, { left: tx0 * 100 + 'vw', top: ty0 * 100 + 'vh', width: (tx1 - tx0) * 100 + 'vw', height: (ty1 - ty0) * 100 + 'vh' });
+  tile.classList.toggle('on', sc.target === 'person');
+
+  // calibration dot
+  if (sc.calib_dot) {
+    const [x, y] = sc.calib_dot, r = (18 + 6 * Math.sin(now * 6)) * d;
+    ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, 0, W, H);
+    ctx.beginPath(); ctx.arc(x * W, y * H, r, 0, 7); ctx.fillStyle = '#ffcc33'; ctx.fill();
+    ctx.beginPath(); ctx.arc(x * W, y * H, 4 * d, 0, 7); ctx.fillStyle = '#000'; ctx.fill();
+    return;
+  }
+
+  // objects
+  for (const o of sc.detections) {
+    const [x0, y0, x1, y1] = o.box;
+    const X = x0 * W, Y = y0 * H, w = (x1 - x0) * W, h = (y1 - y0) * H;
+    const looked = sc.target === o.label;
+    const focus = iv.target === o.label && iv.state === 'focus' ? iv.progress : 0;
+    const asking = iv.target === o.label && (iv.state === 'ask' || iv.state === 'confirm');
+    let col = 'rgba(255,255,255,.75)';
+    if (looked) col = '#4ea1ff';
+    if (asking) col = `rgba(255,204,51,${0.6 + 0.4 * Math.sin(now * 8)})`;
+    ctx.lineWidth = (looked || asking ? 6 : 3) * d; ctx.strokeStyle = col;
+    rr(X, Y, w, h, 14 * d); ctx.stroke();
+    if (focus > 0) { ctx.fillStyle = 'rgba(78,161,255,.28)'; rr(X, Y + h * (1 - focus), w, h * focus, 14 * d); ctx.fill(); }
+    // label chip
+    ctx.font = `800 ${26 * d}px -apple-system, sans-serif`;
+    const tw = ctx.measureText(o.word).width + 24 * d;
+    ctx.fillStyle = looked ? '#4ea1ff' : 'rgba(14,17,22,.8)';
+    rr(X, Math.max(0, Y - 42 * d), tw, 38 * d, 10 * d); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.fillText(o.word, X + 12 * d, Math.max(0, Y - 42 * d) + 28 * d);
+  }
+
+  // gaze point
+  if (showDot && sc.gaze) {
+    const [gx, gy] = sc.gaze;
+    ctx.beginPath(); ctx.arc(gx * W, gy * H, 16 * d, 0, 7);
+    ctx.fillStyle = 'rgba(78,161,255,.22)'; ctx.fill();
+    ctx.lineWidth = 2 * d; ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.stroke();
+  }
+}
+requestAnimationFrame(draw);
+
+function render(s) {
+  S = s;
+  if (!s.screen) return;
+  const iv = s.intent, sc = s.screen;
+  const det = Object.fromEntries(sc.detections.map(o => [o.label, o]));
+  const o = det[iv.target] || null;
+  let cls = '', html = '';
+  if (s.calibrating) { cls = 'info'; html = 'Följ punkten med blicken'; }
+  else if (!s.calibrated) { cls = 'info'; html = 'Tryck C för att kalibrera'; }
+  else if (s.paused) { cls = 'info'; html = 'Pausad'; }
+  else if (s.request) { cls = 'sent'; html = `Skickat till personal: ${s.request.word}<small>Väntar ${Math.round(s.request.waiting_s)} s</small>`; }
+  else if ((iv.state === 'ask' || iv.state === 'confirm') && o) { cls = 'ask'; html = `${o.question}<small>Blinka två gånger för ja${iv.state === 'confirm' ? ` · ${iv.blinks}` : ''}</small>`; }
+  else if (iv.state === 'coming') { cls = 'ok'; html = 'Hjälp kommer'; }
+  else if (iv.state === 'spoken') { cls = 'ok'; html = 'Sagt högt vid sängen'; }
+  banner.className = cls; banner.innerHTML = html;
+  bar.textContent = `${s.fps} fps ansikte${s.face ? '' : ' saknas'} · scen ${sc.scene_fps} fps · ${sc.detections.length} föremål · ` +
+    `${s.boards.a ? 'sängenhet' : 'ingen sängenhet'} · ${s.presence.present ? 'någon vid sängen' : 'ingen vid sängen'}` +
+    (sc.error != null ? ` · kalib.fel ${Math.round(sc.error * 100)}%` : '');
+}
+
+function connect() {
+  const ws = new WebSocket(`ws://${location.host}/ws`);
+  ws.onmessage = (m) => { const s = JSON.parse(m.data); if (s && s.intent) render(s); };
+  ws.onclose = () => setTimeout(connect, 1000);
+}
+connect();
+</script>
+</body>
+</html>

@@ -49,6 +49,30 @@ def create_app(blick) -> FastAPI:
 
         return StreamingResponse(frames(), media_type="multipart/x-mixed-replace; boundary=frame")
 
+    @app.get("/look")
+    def look():
+        return FileResponse(STATIC / "look.html")
+
+    @app.get("/scene")
+    def scene():
+        def frames():
+            last = None
+            while True:
+                sc = getattr(blick, "scene", None)
+                frame = sc.latest_frame if sc is not None else None
+                if frame is None or frame is last:
+                    time.sleep(0.02)
+                    continue
+                last = frame
+                h, w = frame.shape[:2]
+                img = cv2.resize(frame, (1280, int(1280 * h / w)))
+                ok, jpg = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 75])
+                if ok:
+                    yield b"--frame\r\nContent-Type: image/jpeg\r\n\r\n" + jpg.tobytes() + b"\r\n"
+                time.sleep(1 / 20)
+
+        return StreamingResponse(frames(), media_type="multipart/x-mixed-replace; boundary=frame")
+
     @app.websocket("/ws")
     async def ws(sock: WebSocket):
         await sock.accept()

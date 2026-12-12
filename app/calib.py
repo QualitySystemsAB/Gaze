@@ -29,8 +29,8 @@ ROOT = Path(__file__).resolve().parent.parent
 CALIB_PATH = ROOT / "data" / "calib.json"
 NONE = "none"
 
-RECORD_S = 2.5
-SETTLE_S = 0.5
+RECORD_S = 3.0
+SETTLE_S = 0.8
 FREE_S = 5.0
 K = 7
 
