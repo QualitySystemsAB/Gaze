@@ -1,9 +1,14 @@
-"""Scene camera (behind the screen, facing the objects) + YOLO object detection, in its own thread.
+"""Scene camera (behind the screen, facing the objects): finds objects and names them, in its own thread.
+
+- YOLOE (open vocabulary) finds where the objects are; YOLO11n (COCO) is the fallback.
+- Each object is tracked from frame to frame, and Claude names it once from a crop (app/namer.py), so a
+  can becomes "Red Bull can" instead of "cup". Set NAME_OBJECTS=0 to keep the detector's class names.
 Frames stay in memory only; nothing is written to disk.
 """
 
 from __future__ import annotations
 
+import os
 import threading
 import time
 from pathlib import Path
@@ -14,25 +19,64 @@ from .gaze import Camera
 
 ROOT = Path(__file__).resolve().parent.parent
 YOLO_PATH = ROOT / "models" / "yolo11n.pt"
+YOLOE_PATH = ROOT / "models" / "yoloe-11s-seg.pt"
+YOLOE_PE = ROOT / "models" / "yoloe_pe.pt"      # cached text embeddings of the class words below
 
-IGNORE = {"dining table", "bed", "couch", "chair", "laptop", "keyboard", "mouse", "tv", "potted plant"}
-KEEP_S = 0.7          # keep a box this long after YOLO last saw it (stops flicker)
+IGNORE = {"dining table", "bed", "couch", "chair", "laptop", "keyboard", "mouse", "tv", "potted plant", "hand", "person"}
+SKIP_NAMES = ("marker", "pen", "pencil", "hand", "wall", "table", "cable")   # named, but never offered
+KEEP_S = 0.7          # keep a box this long after the detector last saw it (stops flicker)
+REMEMBER_S = 30.0     # a name survives this long, so an object that blinks out keeps its name
+NAME_AFTER_S = 0.4    # ask Claude once an object has been steady this long
+
+
+def _iou(a, b) -> float:
+    x0, y0, x1, y1 = max(a[0], b[0]), max(a[1], b[1]), min(a[2], b[2]), min(a[3], b[3])
+    inter = max(0.0, x1 - x0) * max(0.0, y1 - y0)
+    ua = (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter
+    return inter / ua if ua > 0 else 0.0
+
+
+def _centre(b):
+    return ((b[0] + b[2]) / 2, (b[1] + b[3]) / 2)
 
 
 class SceneCam:
-    def __init__(self, index: int, conf: float = 0.35, max_fps: float = 12.0):
-        from ultralytics import YOLO
-
-        self.camera = Camera(index)
-        self.model = YOLO(str(YOLO_PATH))
-        self.conf = conf
+    def __init__(self, index: int, conf: float = 0.3, max_fps: float = 10.0):
+        self.camera = Camera(index, 1920, 1440)      # 4:3 uses the whole sensor: a wider view than 16:9
+        self.model, self.kind = self._load_model()
+        self.conf = conf if self.kind == "yolo" else 0.2
         self.min_dt = 1.0 / max_fps
         self.latest_frame: np.ndarray | None = None
-        self._tracks: dict[str, dict] = {}    # label -> {box, conf, seen}
+        self._tracks: list[dict] = []        # {id, cls, box, conf, first, seen, name, asked}
+        self._gone: list[dict] = []          # recently lost tracks, to hand their names on
+        self._next_id = 1
+        self._lock = threading.Lock()
+        self.namer = None
+        if os.environ.get("NAME_OBJECTS", "1") != "0":
+            from .namer import Namer
+
+            self.namer = Namer()
         self.detections: list[dict] = []
         self.fps = 0.0
         self._stop = threading.Event()
         self._thread = threading.Thread(target=self._run, name="scene", daemon=True)
+
+    @staticmethod
+    def _load_model():
+        if YOLOE_PATH.exists() and YOLOE_PE.exists():
+            try:
+                import torch
+                from ultralytics import YOLOE
+
+                m = YOLOE(str(YOLOE_PATH))
+                d = torch.load(YOLOE_PE)
+                m.set_classes(d["names"], d["pe"])
+                return m, "yoloe"
+            except Exception as e:
+                print(f"[scene] YOLOE failed ({e!r}); using YOLO11n")
+        from ultralytics import YOLO
+
+        return YOLO(str(YOLO_PATH)), "yolo"
 
     def start(self) -> "SceneCam":
         self._thread.start()
@@ -41,6 +85,50 @@ class SceneCam:
     def stop(self) -> None:
         self._stop.set()
         self.camera.close()
+
+    # ---- tracking ----
+    def _match(self, cls: str, box, conf: float, now: float, used: set) -> None:
+        best, best_iou = None, 0.3
+        for t in self._tracks:
+            if t["id"] in used:
+                continue
+            i = _iou(t["box"], box)
+            if i > best_iou:
+                best, best_iou = t, i
+        if best is not None:
+            best["box"] = tuple(0.6 * n + 0.4 * o for n, o in zip(box, best["box"]))
+            best["conf"], best["seen"] = conf, now
+            used.add(best["id"])
+            return
+        t = {"id": self._next_id, "cls": cls, "box": box, "conf": conf, "first": now, "seen": now,
+             "name": None, "asked": False}
+        self._next_id += 1
+        cx, cy = _centre(box)
+        for g in self._gone:      # same place, recently lost: it is the same object
+            gx, gy = _centre(g["box"])
+            if g["name"] is not None and abs(gx - cx) < 0.12 and abs(gy - cy) < 0.12:
+                t["name"], t["asked"] = g["name"], True
+                self._gone.remove(g)
+                break
+        self._tracks.append(t)
+        used.add(t["id"])
+
+    def _ask_name(self, t: dict, frame: np.ndarray) -> None:
+        h, w = frame.shape[:2]
+        x0, y0, x1, y1 = t["box"]
+        px, py = (x1 - x0) * 0.12, (y1 - y0) * 0.12
+        crop = frame[int(max(0, y0 - py) * h):int(min(1, y1 + py) * h), int(max(0, x0 - px) * w):int(min(1, x1 + px) * w)]
+        if crop.size == 0:
+            return
+        t["asked"] = True
+
+        def done(name, t=t):
+            with self._lock:
+                t["name"] = name if name is not None else t["cls"]
+            if name:
+                print(f"[scene] {t['cls']} -> {name}")
+
+        self.namer.submit(crop.copy(), done)
 
     def _run(self) -> None:
         last_seq, times = -1, []
@@ -54,25 +142,32 @@ class SceneCam:
             h, w = frame.shape[:2]
             res = self.model.predict(frame, conf=self.conf, verbose=False, imgsz=640)[0]
             now = time.monotonic()
-            best: dict[str, dict] = {}
+            dets = []
             for b in res.boxes:
-                label = self.model.names[int(b.cls)]
-                if label in IGNORE:
+                cls = res.names[int(b.cls)]
+                if cls in IGNORE:
                     continue
-                c = float(b.conf)
                 x0, y0, x1, y1 = (float(v) for v in b.xyxy[0])
-                box = (x0 / w, y0 / h, x1 / w, y1 / h)
-                if label not in best or c > best[label]["conf"]:
-                    best[label] = {"box": box, "conf": c}
-            for label, d in best.items():
-                old = self._tracks.get(label)
-                if old is not None:      # light smoothing so boxes do not jump
-                    d["box"] = tuple(0.6 * n + 0.4 * o for n, o in zip(d["box"], old["box"]))
-                d["seen"] = now
-                self._tracks[label] = d
-            self._tracks = {k: v for k, v in self._tracks.items() if now - v["seen"] <= KEEP_S}
-            self.detections = [{"label": k, "box": [round(x, 4) for x in v["box"]], "conf": round(v["conf"], 2)}
-                               for k, v in self._tracks.items()]
+                dets.append((float(b.conf), cls, (x0 / w, y0 / h, x1 / w, y1 / h)))
+            with self._lock:
+                used: set = set()
+                for c, cls, box in sorted(dets, reverse=True):
+                    self._match(cls, box, c, now, used)
+                lost = [t for t in self._tracks if now - t["seen"] > KEEP_S]
+                self._tracks = [t for t in self._tracks if now - t["seen"] <= KEEP_S]
+                self._gone = [g for g in self._gone + lost if now - g["seen"] <= REMEMBER_S]
+                for t in self._tracks:
+                    if self.namer is not None and not t["asked"] and now - t["first"] >= NAME_AFTER_S:
+                        self._ask_name(t, frame)
+                out = []
+                for t in self._tracks:
+                    if self.namer is not None and t["name"] is None:
+                        continue                  # wait for the name, so the label does not jump
+                    label = (t["name"] or t["cls"]).strip()
+                    if not label or any(w in label.lower() for w in SKIP_NAMES):
+                        continue                  # not something to ask for (a hand, the wall, a pen)
+                    out.append({"label": label, "box": [round(x, 4) for x in t["box"]], "conf": round(t["conf"], 2)})
+                self.detections = out
             self.latest_frame = frame
             times = [t for t in times + [now] if now - t <= 1.0]
             self.fps = float(len(times))
@@ -80,6 +175,7 @@ class SceneCam:
             if dt < self.min_dt:
                 time.sleep(self.min_dt - dt)
 
+    # ---- queries ----
     def hit(self, gx: float, gy: float, pad: float = 0.05) -> str | None:
         """The detected object under the gaze point: smallest padded box that contains it."""
         hits = []

@@ -16,6 +16,7 @@ import base64
 import hashlib
 import os
 import subprocess
+import threading
 import time
 import wave
 from pathlib import Path
@@ -34,17 +35,21 @@ def wav_path(text: str) -> Path:
     return CACHE / f"{key}.wav"
 
 
+_SYNTH_LOCK = threading.Lock()
+
+
 def synth(text: str) -> Path:
     """Render `text` to a cached 16 kHz mono int16 WAV and return its path."""
     path = wav_path(text)
-    if not path.exists():
-        CACHE.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_suffix(".tmp.wav")
-        subprocess.run(
-            ["say", "-v", VOICE, "--file-format=WAVE", f"--data-format=LEI16@{RATE}", "-o", str(tmp), text],
-            check=True,
-        )
-        tmp.rename(path)
+    with _SYNTH_LOCK:          # the prefetch thread and the board worker may ask for the same phrase at once
+        if not path.exists():
+            CACHE.mkdir(parents=True, exist_ok=True)
+            tmp = path.with_suffix(".tmp.wav")
+            subprocess.run(
+                ["say", "-v", VOICE, "--file-format=WAVE", f"--data-format=LEI16@{RATE}", "-o", str(tmp), text],
+                check=True,
+            )
+            tmp.rename(path)
     return path
 
 

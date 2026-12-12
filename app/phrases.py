@@ -80,6 +80,10 @@ class Phrases:
         except Exception as e:
             print(f"[phrases] no Claude client ({e}); using the built-in list")
 
+    def ready(self, label: str) -> bool:
+        """True once the phrase is final: Claude has answered, or Claude is not available."""
+        return label in self.cache or self._client is None
+
     def get(self, label: str) -> dict:
         """Phrase for a label right now (cached Claude answer, else built-in); starts a Claude lookup if new."""
         with self._lock:

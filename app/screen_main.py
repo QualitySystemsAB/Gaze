@@ -105,7 +105,9 @@ class ScreenBlick(Blick):
         """Snap the gaze point to the nearest object (or the PERSONAL tile) within SNAP of it.
         The current target gets a bonus so the choice does not flicker between two objects."""
         x, y = g
-        cands = [(CAREGIVER, TILE)] + (self.scene.boxes() if self.scene is not None else [])
+        objs = self.scene.boxes() if self.scene is not None else []
+        objs = [(lab, box) for lab, box in objs if self.phrases.ready(lab)]   # never ask before Claude has phrased it
+        cands = [(CAREGIVER, TILE)] + objs
         best, best_key = NONE, None
         for label, (x0, y0, x1, y1) in cands:
             dist = float(np.hypot(max(x0 - x, 0.0, x - x1), max(y0 - y, 0.0, y - y1)))

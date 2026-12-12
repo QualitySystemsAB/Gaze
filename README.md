@@ -13,7 +13,7 @@ Blick uses a cheap webcam and real objects, and it closes the loop: the caregive
 ## How it works
 
 1. **Eyes.** A camera faces the person. MediaPipe's face landmarker runs locally at about 30 fps and gives eye-look blendshapes, iris position, head pose and a blink signal.
-2. **What they look at.** The demo runs in *screen mode*: a second camera behind the laptop films the objects, YOLO11n finds them, and the person looks at them on the screen. A 13-dot calibration maps the eyes to a point on the screen (ridge regression; dots the eyes missed are dropped automatically), and the gaze point snaps to the nearest object. A "PERSONAL" tile in the corner stands for the caregiver. *Room mode* instead uses real objects placed around the bed, with a per-person gaze classifier.
+2. **What they look at.** The demo runs in *screen mode*: a second camera behind the laptop films the objects, YOLOE (open vocabulary) finds them, Claude reads each one from a crop ("Red Bull can", "OLW chips"), and the person looks at them on the screen. A 13-dot calibration maps the eyes to a point on the screen (ridge regression; dots the eyes missed are dropped automatically), and the gaze point snaps to the nearest object. A "PERSONAL" tile in the corner stands for the caregiver. *Room mode* instead uses real objects placed around the bed, with a per-person gaze classifier.
 3. **Looking is not asking.** This is the "Midas touch" problem of gaze interfaces. Blick asks only on a deliberate signal:
    - dwell: 2 s on one object;
    - returns: back to the same object 3 times within 6 s;
@@ -48,7 +48,7 @@ Cameras: the laptop camera on the face, and an iPhone (Continuity Camera) behind
 ## Privacy and safety
 
 - The face video and the object video never leave the laptop and are never stored. MediaPipe and YOLO run locally.
-- Only the object's class name (for example "cup") is sent to Claude. No image is ever sent.
+- The face camera's picture is never sent anywhere. To read brands ("Red Bull can"), a small crop of each object from the object camera is sent to Claude once; `NAME_OBJECTS=0` turns that off.
 - The pager, the screen and the log show words only.
 - Blick never acts without a double-blink yes. A long press on the care button pauses it.
 - Calibration data and the request log (`data/`) hold numbers only, stay on the laptop and are not in git.
@@ -64,7 +64,9 @@ pip install -r requirements.txt          # plus the Atech SDK
 mkdir -p models
 curl -L -o models/face_landmarker.task \
   https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task
-python -c "from ultralytics import YOLO; YOLO('yolo11n.pt')" && mv yolo11n.pt models/
+python -c "from ultralytics import YOLO; YOLO('yolo11n.pt')" && mv yolo11n.pt models/   # fallback detector
+# YOLOE: models/yoloe-11s-seg.pt plus models/yoloe_pe.pt (text embeddings of the class words, made once
+# with YOLOE.get_text_pe; see app/scenecam.py). Without them Blick falls back to YOLO11n.
 ```
 
 Create `.env` (it is gitignored):
@@ -104,7 +106,8 @@ Checks: `python -m app.gaze --seconds 10` (camera and fps), `python -m app.inten
 |---|---|
 | `app/gaze.py` | camera thread, MediaPipe features and blink signal |
 | `app/screengaze.py` | screen calibration: eyes to a point on the screen |
-| `app/scenecam.py` | object camera with YOLO |
+| `app/scenecam.py` | object camera: YOLOE finds and tracks objects |
+| `app/namer.py` | Claude: object crop to product name |
 | `app/phrases.py` | Claude: object to Swedish word, question and request |
 | `app/calib.py` | room mode: per-person gaze classifier |
 | `app/intent.py` | looking vs asking, double blink, per-person learning |
