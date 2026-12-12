@@ -15,6 +15,7 @@ from . import voice
 class BoardLink:
     def __init__(self, name: str, port: str | None, on_event: Callable[[str, str, object], None] | None = None):
         self.name = name
+        self.mac: str | None = None        # set from the board's "mac" event
         self.port = port or None
         self.on_event = on_event or (lambda *_: None)
         self.board = None
@@ -133,6 +134,8 @@ class BoardLink:
                 if self._stop.is_set():
                     break
                 self.latest[ev.key] = ev.value
+                if ev.key == "mac":
+                    self.mac = str(ev.value).upper()
                 try:
                     self.on_event(self.name, ev.key, ev.value)
                 except Exception as e:

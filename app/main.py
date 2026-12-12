@@ -164,11 +164,8 @@ class Blick:
         with self.lock:
             if key == "mac":
                 print(f"[{name}] mac {value}")
-                if (name == "B" and str(value).upper() == BEDSIDE_MAC) or (name == "A" and str(value).upper() == PAGER_MAC):
-                    self._swap_boards()
+                self._check_roles()
                 return
-            if key == "bedside_min_distance" and name == "B":
-                self._swap_boards()           # only the bedside unit has the distance sensor
             if key == "bedside_min_distance":
                 self.router.on_distance(int(value))
             elif key == "staff_coming":
@@ -184,10 +181,16 @@ class Blick:
             elif key == "page_failed":
                 self.note("error", "Personsökaren svarade inte (10 försök)")
 
-    def _swap_boards(self) -> None:
-        """The USB ports came up the other way round: A must be the bedside unit (the patient's speaker)."""
+    def _check_roles(self) -> None:
+        """A must be the bedside unit (the patient's speaker). Decided by each link's own MAC, so repeated
+        or late mac events cannot flip the roles back."""
         if self.b is None:
             return
+        if self.b.mac == BEDSIDE_MAC or self.a.mac == PAGER_MAC:
+            self._swap_boards()
+
+    def _swap_boards(self) -> None:
+        """The USB ports came up the other way round."""
         self.a, self.b = self.b, self.a
         self.a.name, self.b.name = "A", "B"
         self.router.a, self.router.b = self.a, self.b
