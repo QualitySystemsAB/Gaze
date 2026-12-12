@@ -1,0 +1,29 @@
+# Fallback target list (used when /setup has not produced data/scene.json).
+# "caregiver" is the nurse's chair: it is calibrated like the others and used for the
+# eye-pointing pattern (object, caregiver, object). It never becomes a request itself.
+targets:
+  - id: vatten
+    name_sv: vattenglaset
+    word: VATTEN
+    request_sv: Jag är törstig. Kan jag få vatten?
+    position_hint: vänster, bordshöjd
+  - id: filt
+    name_sv: filten
+    word: FILT
+    request_sv: Jag fryser. Kan jag få filten?
+    position_hint: vänster, hylla
+  - id: toalett
+    name_sv: TOALETT-kortet
+    word: TOALETT
+    request_sv: Jag behöver gå på toaletten.
+    position_hint: höger, hylla
+  - id: telefon
+    name_sv: telefonen
+    word: TELEFON
+    request_sv: Kan jag få min telefon?
+    position_hint: höger, bordshöjd
+  - id: caregiver
+    name_sv: stolen där personalen sitter
+    word: PERSONAL
+    request_sv: Kan du komma hit?
+    position_hint: mitten, framför
