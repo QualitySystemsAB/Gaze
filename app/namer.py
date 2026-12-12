@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import base64
 import json
+import os
 import queue
 import threading
 from typing import Callable
@@ -32,6 +33,9 @@ SCHEMA = {
 PROMPT = ("This is a cropped photo of one object on a table next to a patient's bed in Sweden. What is it? "
           "Answer with a short name only, no description and no flavour: the brand and the kind of object if you can read or recognise it "
           "(Swedish brands are common: Kexchoklad, Marabou, OLW, Bregott, Ramlösa), otherwise just the kind of object.")
+# What the family or staff say is usually by this bed. A partly hidden object gets the right name from this list
+# (a half visible blue chips bag is "OLW chips", not a guess). Set KNOWN_OBJECTS in .env, comma separated.
+KNOWN = os.environ.get("KNOWN_OBJECTS", "Red Bull can, Ramlösa can, OLW chips, Kexchoklad, iPhone, Pepsi can, Bregott butter")
 
 
 class Namer:
@@ -90,7 +94,8 @@ class Namer:
             messages=[{"role": "user", "content": [
                 {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg",
                                              "data": base64.standard_b64encode(jpg.tobytes()).decode()}},
-                {"type": "text", "text": PROMPT},
+                {"type": "text", "text": PROMPT + (f" Things that are usually by this bed: {KNOWN}. If the object is one of them, "
+                                                   "even partly hidden, use exactly that name." if KNOWN else "")},
             ]}],
         )
         if r.stop_reason != "end_turn":
