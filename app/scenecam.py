@@ -40,6 +40,15 @@ def _centre(b):
     return ((b[0] + b[2]) / 2, (b[1] + b[3]) / 2)
 
 
+GENERIC = {"can", "cans", "bottle", "bar", "bag", "package", "packet", "box", "pack", "of"}
+
+
+def _short(label: str) -> str:
+    """What the label chip on the screen says: the brand without the kind of thing ("Red Bull can" -> "RED BULL"),
+    so two drinks never look the same."""
+    words = [w for w in label.split() if w.lower() not in GENERIC] or label.split()
+    return " ".join(words[:3]).upper()[:16]
+
 class SceneCam:
     def __init__(self, index, conf: float = 0.3, max_fps: float = 10.0, source=None):
         # 4:3 uses the whole sensor: a wider view than 16:9. `source` (a PhoneFeed) replaces the camera.
@@ -168,7 +177,8 @@ class SceneCam:
                     label = (t["name"] or t["cls"]).strip()
                     if not label or any(w in label.lower() for w in SKIP_NAMES):
                         continue                  # not something to ask for (a hand, the wall, a pen)
-                    out.append({"label": label, "box": [round(x, 4) for x in t["box"]], "conf": round(t["conf"], 2)})
+                    out.append({"label": label, "short": _short(label), "box": [round(x, 4) for x in t["box"]],
+                                "conf": round(t["conf"], 2)})
                 self.detections = out
             self.latest_frame = frame
             times = [t for t in times + [now] if now - t <= 1.0]

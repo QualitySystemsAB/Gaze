@@ -132,10 +132,11 @@ function draw() {
     if (focus > 0) { ctx.fillStyle = 'rgba(78,161,255,.28)'; rr(X, Y + h * (1 - focus), w, h * focus, 14 * d); ctx.fill(); }
     // label chip
     ctx.font = `800 ${26 * d}px -apple-system, sans-serif`;
-    const tw = ctx.measureText(o.word).width + 24 * d;
+    const chip = o.short || o.word;
+    const tw = ctx.measureText(chip).width + 24 * d;
     ctx.fillStyle = looked ? '#4ea1ff' : 'rgba(14,17,22,.8)';
     rr(X, Math.max(0, Y - 42 * d), tw, 38 * d, 10 * d); ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.fillText(o.word, X + 12 * d, Math.max(0, Y - 42 * d) + 28 * d);
+    ctx.fillStyle = '#fff'; ctx.fillText(chip, X + 12 * d, Math.max(0, Y - 42 * d) + 28 * d);
   }
 
   // gaze point

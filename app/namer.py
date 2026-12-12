@@ -21,8 +21,8 @@ MODEL = "claude-opus-5-5"     # reads brands Haiku missed (Kexchoklad); about 0.
 SCHEMA = {
     "type": "object",
     "properties": {
-        "name": {"type": "string", "description": "short English name of the product or object, with the brand "
-                 "if one is readable, e.g. 'Red Bull can', 'Pepsi can', 'OLW chips', 'Kexchoklad', 'butter', 'phone'"},
+        "name": {"type": "string", "description": "brand plus the kind of object, at most 3 words, no flavour or size, "
+                 "e.g. 'Red Bull can', 'Ramlösa can', 'Pepsi can', 'OLW chips', 'Kexchoklad', 'butter', 'iPhone'"},
         "is_object": {"type": "boolean", "description": "false if the picture shows only a hand, a person, a wall or the table"},
     },
     "required": ["name", "is_object"],
@@ -30,7 +30,7 @@ SCHEMA = {
 }
 
 PROMPT = ("This is a cropped photo of one object on a table next to a patient's bed in Sweden. What is it? "
-          "Answer with a short name only, no description: the product with its brand if you can read or recognise it "
+          "Answer with a short name only, no description and no flavour: the brand and the kind of object if you can read or recognise it "
           "(Swedish brands are common: Kexchoklad, Marabou, OLW, Bregott, Ramlösa), otherwise just the kind of object.")
 
 
