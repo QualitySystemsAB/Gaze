@@ -102,16 +102,16 @@ class BoardLink:
                     ok = True
                     try:
                         for b64 in voice.chunks(voice.pcm(text)):
-                            # let a newer state through between chunks so the grid keeps up
-                            if self._pending_state is not None:
-                                with self._state_lock:
-                                    v, self._pending_state = self._pending_state, None
-                                if v is not None:
-                                    self._call("state", v)
+                            # no state updates between chunks: each one redraws the screen and the
+                            # voice stutters. The latest state is sent right after the sentence.
                             if not self._call("speaker_play_pcm", b64, timeout=3.0):
                                 ok = False
                                 break
                     finally:
+                        with self._state_lock:
+                            v, self._pending_state = self._pending_state, None
+                        if v is not None:
+                            self._call("state", v)
                         if done:
                             done(ok)
             except Exception as e:
