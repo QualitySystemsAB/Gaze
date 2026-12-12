@@ -10,6 +10,9 @@
   #tile { position: fixed; border: 3px solid rgba(255,255,255,.55); border-radius: 18px; display: flex; align-items: center; justify-content: center;
           font-weight: 800; font-size: 26px; letter-spacing: 1px; background: rgba(20,24,30,.55); transition: all .15s; }
   #tile.on { border-color: #4ea1ff; background: rgba(78,161,255,.35); }
+  #pain { position: fixed; border: 3px solid rgba(255,90,90,.8); border-radius: 18px; display: flex; align-items: center; justify-content: center;
+          font-weight: 800; font-size: 30px; letter-spacing: 2px; background: rgba(60,14,14,.6); transition: border-color .15s; }
+  #pain.on { border-color: #ff5a5a; border-width: 6px; }
   #banner { position: fixed; left: 50%; bottom: 7vh; transform: translateX(-50%); padding: 18px 34px; border-radius: 20px; font-size: 44px; font-weight: 800;
             background: rgba(14,17,22,.82); border: 3px solid transparent; display: none; text-align: center; max-width: 86vw; }
   #banner small { display: block; font-size: 24px; font-weight: 600; opacity: .85; margin-top: 6px; }
@@ -25,12 +28,14 @@
 <img id="scene" src="/scene" alt="">
 <canvas id="ov"></canvas>
 <div id="tile">PERSONAL</div>
+<div id="pain">ONT</div>
 <div id="banner"></div>
 <div id="bar"></div>
 <div id="help">F helskärm · C kalibrera · D driftfix · G blickpunkt · P paus</div>
 <script>
 const cv = document.getElementById('ov'), ctx = cv.getContext('2d');
 const banner = document.getElementById('banner'), bar = document.getElementById('bar'), tile = document.getElementById('tile');
+const pain = document.getElementById('pain');
 let S = null, showDot = true, t0 = performance.now();
 
 function resize() { cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio; }
@@ -60,6 +65,16 @@ function draw() {
   Object.assign(tile.style, { left: tx0 * 100 + 'vw', top: ty0 * 100 + 'vh', width: (tx1 - tx0) * 100 + 'vw', height: (ty1 - ty0) * 100 + 'vh' });
   tile.classList.toggle('on', sc.target === 'person');
   tile.style.display = sc.menu ? 'none' : 'flex';
+
+  // ONT tile: fixed, fills red while you look at it
+  if (sc.pain_tile) {
+    const [px0, py0, px1, py1] = sc.pain_tile;
+    Object.assign(pain.style, { left: px0 * 100 + 'vw', top: py0 * 100 + 'vh', width: (px1 - px0) * 100 + 'vw', height: (py1 - py0) * 100 + 'vh' });
+    const pf = iv.target === 'ont' && iv.state === 'focus' ? Math.round(iv.progress * 100) : 0;
+    pain.style.background = pf ? `linear-gradient(to top, rgba(255,90,90,.55) ${pf}%, rgba(60,14,14,.6) ${pf}%)` : '';
+    pain.classList.toggle('on', sc.target === 'ont');
+    pain.style.display = sc.menu || sc.calib_dot ? 'none' : 'flex';
+  } else pain.style.display = 'none';
 
   // calibration dot
   if (sc.calib_dot) {

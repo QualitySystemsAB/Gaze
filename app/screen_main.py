@@ -35,6 +35,19 @@ MENU_DWELL_S = 1.2                    # look at a tile this long to pick it
 MENU_CONFIRM_S = 6.0                  # then blink twice within this time, or the pick is dropped
 MENU_TIMEOUT_S = 15.0                 # nothing picked: the menu closes
 CANCEL = {"word": "AVBRYT", "label_sv": "Avbryt", "request_sv": "", "cancel": True}
+# Fixed "ONT" tile, top left: pain needs no object and no Claude call (pain is about a quarter of what
+# intubated patients try to say, and over a third of those attempts fail). Opens the same choice menu.
+PAIN = "ont"
+PAIN_TILE = (0.01, 0.07, 0.16, 0.25)
+PAIN_PHRASE = {
+    "id": PAIN, "word": "ONT", "name_sv": "smärtan", "question_sv": "Har du ont?", "request_sv": "Jag har ont.",
+    "menu_sv": "Hur ont har du?", "source": "fast",
+    "options": [
+        {"word": "ONT LITE", "label_sv": "Lite ont", "request_sv": "Jag har lite ont."},
+        {"word": "ONT MKT", "label_sv": "Mycket ont", "request_sv": "Jag har mycket ont. Kan någon komma?"},
+        {"word": "ONT MAX", "label_sv": "Värsta", "request_sv": "Jag har värsta tänkbara smärta. Kom nu!"},
+    ],
+}
 
 
 class PhraseMap(dict):
@@ -45,10 +58,12 @@ class PhraseMap(dict):
         self.phrases = phrases
 
     def get(self, key, default=None):
+        if key == PAIN:
+            return PAIN_PHRASE
         return self.phrases.get(key) if key and key != NONE else default
 
     def __getitem__(self, key):
-        return self.phrases.get(key)
+        return PAIN_PHRASE if key == PAIN else self.phrases.get(key)
 
     def __contains__(self, key):
         return bool(key)
@@ -96,6 +111,11 @@ class ScreenBlick(Blick):
     def _prefetch(self) -> None:
         """Ask Claude about every object as soon as YOLO sees it, and render its voice lines."""
         done: set[str] = set()
+        try:
+            p = PAIN_PHRASE
+            voice.pregenerate([p["menu_sv"]] + [x for o in p["options"] for x in (o["label_sv"] + "? Blinka två gånger.", o["request_sv"])])
+        except Exception as e:
+            print(f"[voice] {e!r}")
         while True:
             for d in list(self.scene.detections):
                 p = self.phrases.get(d["label"])
@@ -114,7 +134,7 @@ class ScreenBlick(Blick):
     # ---- choice menu ----
     def handle(self, e: dict) -> None:
         if e["type"] == "ask" and e.get("target") not in (None, CAREGIVER):
-            p = self.phrases.get(e["target"])
+            p = self.by_id.get(e["target"])
             if p.get("options"):
                 self._open_menu(e["target"], p, e.get("signals", {}))
                 return
@@ -206,7 +226,7 @@ class ScreenBlick(Blick):
         x, y = g
         objs = self.scene.boxes() if self.scene is not None else []
         objs = [(lab, box) for lab, box in objs if self.phrases.ready(lab)]   # never ask before Claude has phrased it
-        cands = [(CAREGIVER, TILE)] + objs
+        cands = [(CAREGIVER, TILE), (PAIN, PAIN_TILE)] + objs
         best, best_key = NONE, None
         for label, (x0, y0, x1, y1) in cands:
             dist = float(np.hypot(max(x0 - x, 0.0, x - x1), max(y0 - y, 0.0, y - y1)))
@@ -292,6 +312,7 @@ class ScreenBlick(Blick):
             "detections": dets,
             "scene_fps": self.scene.fps if self.scene else 0.0,
             "tile": TILE,
+            "pain_tile": PAIN_TILE,
             "error": None if self.calib_err is None else round(self.calib_err, 3),
             "menu": self._menu_view(),
         }

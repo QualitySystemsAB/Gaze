@@ -111,7 +111,7 @@ def create_app(blick) -> FastAPI:
         """Rehearsal: open the choice menu for an object without gaze (screen mode)."""
         if not hasattr(blick, "_open_menu"):
             return JSONResponse({"ok": False, "error": "screen mode only"}, status_code=400)
-        p = blick.phrases.get(target)
+        p = blick.by_id.get(target)
         if not p.get("options"):
             return JSONResponse({"ok": False, "error": "no choices yet for this object"}, status_code=400)
         with blick.lock:
