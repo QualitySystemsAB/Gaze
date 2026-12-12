@@ -1,0 +1,11 @@
+mediapipe==1.4.0
+opencv-python==5.1.0.95
+numpy==2.5.5
+fastapi==0.168.0
+uvicorn==0.56.0
+anthropic==2.20.0
+python-dotenv==1.2.4
+PyYAML==6.0.4
+ultralytics==8.4.235
+torch==2.15.0
+# The Atech SDK (atech 1.0.0a16) comes from the hackathon kit, not PyPI.
