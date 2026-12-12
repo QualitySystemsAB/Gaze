@@ -13,8 +13,8 @@ from typing import Callable
 ROOT = Path(__file__).resolve().parent.parent
 REQUEST_LOG = ROOT / "data" / "requests.jsonl"
 
-NEAR_MM = 900          # someone at the bedside: enter below this
-LEAVE_MM = 1000        # ... and leave above this (hysteresis)
+NEAR_MM = int(os.environ.get("NEAR_MM", "900"))     # someone at the bedside: enter below this
+LEAVE_MM = int(os.environ.get("LEAVE_MM", "1000"))  # ... and leave above this (hysteresis)
 
 
 class Router:
@@ -33,10 +33,12 @@ class Router:
     # ---- presence from the distance sensor ----
     def on_distance(self, mm: int) -> None:
         self.distance_mm = mm
-        if not self.present and mm < NEAR_MM:
+        near = int(os.environ.get("NEAR_MM", NEAR_MM))     # read late: .env is loaded after import
+        leave = int(os.environ.get("LEAVE_MM", LEAVE_MM))
+        if not self.present and mm < near:
             self.present = True
             self.notify("presence", "Någon vid sängen")
-        elif self.present and mm > LEAVE_MM:
+        elif self.present and mm > leave:
             self.present = False
             self.notify("presence", "Ingen vid sängen")
 
