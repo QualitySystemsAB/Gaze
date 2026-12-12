@@ -30,6 +30,10 @@ def question_for(t: dict) -> str:
     return (t.get("question_sv") or f"Vill du ha {t['name_sv']}?") + CONFIRM_TAIL
 
 
+BEDSIDE_MAC = os.environ.get("BEDSIDE_MAC", "44:1B:F6:77:A7:7C").upper()
+PAGER_MAC = os.environ.get("PAGER_MAC", "44:1B:F6:77:76:FC").upper()
+
+
 class Blick:
     def __init__(self, strict: bool = False, camera_index: int | None = None):
         load_dotenv(ROOT / ".env")
@@ -59,6 +63,8 @@ class Blick:
         self.a.start()
         if self.b is not None:
             self.b.start()
+            self.a.call("whoami")        # the replies tell us if the USB ports are swapped
+            self.b.call("whoami")
         phrases = [question_for(t) for t in self.targets if t["id"] != self.rules.caregiver_id]
         phrases += [t["request_sv"] for t in self.targets] + ["Okej.", "Hjälp kommer."]
         phrases += [f"Titta på {t['name_sv']}" for t in self.targets] + ["Titta runt fritt", "Klart"]
@@ -156,6 +162,13 @@ class Blick:
     # ---------------------------------------------------------------- boards
     def on_board_event(self, name: str, key: str, value) -> None:
         with self.lock:
+            if key == "mac":
+                print(f"[{name}] mac {value}")
+                if (name == "B" and str(value).upper() == BEDSIDE_MAC) or (name == "A" and str(value).upper() == PAGER_MAC):
+                    self._swap_boards()
+                return
+            if key == "bedside_min_distance" and name == "B":
+                self._swap_boards()           # only the bedside unit has the distance sensor
             if key == "bedside_min_distance":
                 self.router.on_distance(int(value))
             elif key == "staff_coming":
@@ -170,6 +183,15 @@ class Blick:
                 self.set_paused(bool(int(value)), from_board=True)
             elif key == "page_failed":
                 self.note("error", "Personsökaren svarade inte (10 försök)")
+
+    def _swap_boards(self) -> None:
+        """The USB ports came up the other way round: A must be the bedside unit (the patient's speaker)."""
+        if self.b is None:
+            return
+        self.a, self.b = self.b, self.a
+        self.a.name, self.b.name = "A", "B"
+        self.router.a, self.router.b = self.a, self.b
+        self.note("boards", "A och B var omkastade (USB-portarna), bytte: sängenheten talar nu")
 
     def set_paused(self, paused: bool, from_board: bool = False) -> None:
         with self.lock:

@@ -88,3 +88,6 @@ class SceneCam:
             if x0 - pad <= gx <= x1 + pad and y0 - pad <= gy <= y1 + pad:
                 hits.append(((x1 - x0) * (y1 - y0), d["label"]))
         return min(hits)[1] if hits else None
+
+    def boxes(self) -> list[tuple[str, tuple[float, float, float, float]]]:
+        return [(d["label"], tuple(d["box"])) for d in self.detections]

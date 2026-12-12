@@ -26,6 +26,8 @@ from .screengaze import DOTS, RECORD_S, SETTLE_S, ScreenGaze
 
 CAREGIVER = "person"
 TILE = (0.84, 0.02, 0.99, 0.20)      # on-screen "PERSONAL" tile, top right (x0, y0, x1, y1)
+SNAP = 0.12                           # gaze within this distance (screen units) of a box counts as on it
+STICK = 1.6                           # the current target keeps hold until the gaze is this much further away
 
 
 class PhraseMap(dict):
@@ -65,6 +67,7 @@ class ScreenBlick(Blick):
         self.gaze_pt: tuple[float, float] | None = None
         self.gaze_target = NONE
         self.calib_dot: tuple[float, float] | None = None
+        self.calib_err: float | None = self.sgaze.holdout_err() if self.sgaze is not None else None
 
     def start(self) -> "ScreenBlick":
         self.scene = SceneCam(self.scene_index).start()
@@ -94,13 +97,25 @@ class ScreenBlick(Blick):
         self.gaze_pt = g
         target = NONE
         if g is not None:
-            x, y = g
-            if TILE[0] - 0.03 <= x <= TILE[2] + 0.03 and TILE[1] - 0.03 <= y <= TILE[3] + 0.03:
-                target = CAREGIVER
-            elif self.scene is not None:
-                target = self.scene.hit(x, y) or NONE
+            target = self._nearest(g)
         self.gaze_target = target
         return target, None
+
+    def _nearest(self, g: tuple[float, float]) -> str:
+        """Snap the gaze point to the nearest object (or the PERSONAL tile) within SNAP of it.
+        The current target gets a bonus so the choice does not flicker between two objects."""
+        x, y = g
+        cands = [(CAREGIVER, TILE)] + (self.scene.boxes() if self.scene is not None else [])
+        best, best_key = NONE, None
+        for label, (x0, y0, x1, y1) in cands:
+            dist = float(np.hypot(max(x0 - x, 0.0, x - x1), max(y0 - y, 0.0, y - y1)))
+            limit = SNAP * (STICK if label == self.gaze_target else 1.0)
+            if dist > limit:
+                continue
+            key = (dist / (STICK if label == self.gaze_target else 1.0), (x1 - x0) * (y1 - y0))
+            if best_key is None or key < best_key:
+                best, best_key = label, key
+        return best
 
     def ready(self) -> bool:
         return self.sgaze is not None and self.scene is not None
@@ -131,7 +146,8 @@ class ScreenBlick(Blick):
             model.save()
             with self.lock:
                 self.sgaze = model
-            self.note("calib", f"Kalibrerad: medelfel {model.train_err * 100:.0f} % av skärmen")
+                self.calib_err = model.holdout_err()
+            self.note("calib", f"Kalibrerad: medelfel {self.calib_err * 100:.0f} % av skärmen")
         finally:
             self.calib_dot = None
             with self.lock:
@@ -174,7 +190,7 @@ class ScreenBlick(Blick):
             "detections": dets,
             "scene_fps": self.scene.fps if self.scene else 0.0,
             "tile": TILE,
-            "error": None if self.sgaze is None else round(self.sgaze.train_err, 3),
+            "error": None if self.calib_err is None else round(self.calib_err, 3),
         }
 
 

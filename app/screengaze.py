@@ -15,8 +15,9 @@ from .gaze import FEATURE_NAMES
 ROOT = Path(__file__).resolve().parent.parent
 SCREEN_CALIB = ROOT / "data" / "screen_calib.json"
 
-# 3x3 grid, centre first so the eyes start in a natural place
-DOTS = [(0.5, 0.5), (0.1, 0.1), (0.5, 0.1), (0.9, 0.1), (0.9, 0.5), (0.9, 0.9), (0.5, 0.9), (0.1, 0.9), (0.1, 0.5)]
+# 3x3 outer grid plus 4 inner dots, centre first so the eyes start in a natural place
+DOTS = [(0.5, 0.5), (0.1, 0.1), (0.5, 0.1), (0.9, 0.1), (0.7, 0.3), (0.3, 0.3), (0.1, 0.5), (0.3, 0.7),
+        (0.7, 0.7), (0.9, 0.5), (0.9, 0.9), (0.5, 0.9), (0.1, 0.9)]
 SETTLE_S = 0.9
 RECORD_S = 1.1
 QUAD = [8, 9, 10, 11, 12, 13]      # iris x/y and head yaw/pitch also get squared terms
@@ -43,10 +44,23 @@ class ScreenGaze:
         resid = A @ self.W - self.Y
         self.train_err = float(np.sqrt((resid ** 2).sum(1)).mean())   # mean error in screen units
 
+    def holdout_err(self) -> float:
+        """Mean error on each dot when the model is fitted without that dot (honest, unlike train_err)."""
+        dots = np.unique(self.Y.round(4), axis=0)
+        errs = []
+        for t in dots:
+            m = np.abs(self.Y - t).sum(1) < 1e-6
+            if m.all() or not m.any():
+                continue
+            g = ScreenGaze(self.X[~m], self.Y[~m], alpha=self.alpha)
+            p = np.mean([g.raw(x) for x in self.X[m]], axis=0)
+            errs.append(float(np.linalg.norm(p - t)))
+        return float(np.mean(errs)) if errs else float("nan")
+
     def raw(self, f: np.ndarray) -> np.ndarray:
         return (_expand((np.asarray(f) - self.mu) / self.sd) @ self.W)[0] + self.bias
 
-    def predict(self, f: np.ndarray, ema: float = 0.3) -> tuple[float, float]:
+    def predict(self, f: np.ndarray, ema: float = 0.25) -> tuple[float, float]:
         p = np.clip(self.raw(f), -0.05, 1.05)
         self._smooth = p if self._smooth is None else ema * p + (1 - ema) * self._smooth
         return float(self._smooth[0]), float(self._smooth[1])
