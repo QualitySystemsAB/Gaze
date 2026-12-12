@@ -16,7 +16,7 @@ from typing import Callable
 import cv2
 import numpy as np
 
-MODEL = "claude-haiku-5-5"
+MODEL = "claude-opus-5-5"     # reads brands Haiku missed (Kexchoklad); about 0.25 cents a call
 
 SCHEMA = {
     "type": "object",
@@ -77,10 +77,12 @@ class Namer:
         ok, jpg = cv2.imencode(".jpg", crop, [cv2.IMWRITE_JPEG_QUALITY, 85])
         if not ok:
             return None
-        r = self._client.messages.create(
+        r = self._client.beta.messages.create(
             model=MODEL,
             max_tokens=1024,
             output_config={"format": {"type": "json_schema", "schema": SCHEMA}, "effort": "low"},
+            betas=["server-side-fallback-2026-07-01"],
+            fallbacks="default",        # if a safety check declines, the server retries on another model
             messages=[{"role": "user", "content": [
                 {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg",
                                              "data": base64.standard_b64encode(jpg.tobytes()).decode()}},

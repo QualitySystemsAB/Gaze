@@ -21,7 +21,7 @@ Blick uses a cheap webcam and real objects, and it closes the loop: the caregive
    
    A small per-person model (logistic regression on confirmed and rejected questions) learns this person's own "I want" pattern and vetoes unlikely questions.
 4. **Confirm.** "Vill du ha vatten? Blinka två gånger för ja." A double blink means yes. No answer means no, and Blick will not ask about that object again for a while.
-5. **Words.** Claude (`claude-haiku-5-5`, structured output) turns each detected object into a short Swedish word, a question and a first-person request: a cup becomes VATTEN, "Vill du ha vatten?". Answers are cached, and a built-in list covers the case when there is no network.
+5. **Words.** Claude (`claude-opus-5-5`, structured output) turns each detected object into a short Swedish word, a question and a first-person request: a cup becomes VATTEN, "Vill du ha vatten?". Answers are cached, and a built-in list covers the case when there is no network.
 6. **Route.** A distance sensor on the bedside unit checks whether someone is at the bed.
    - Someone there: the bedside unit says the request out loud (Swedish voice streamed to its speaker).
    - Nobody there: the bedside unit pages the caregiver's pager over ESP-NOW (no Wi-Fi network needed; resent every 3 s until answered). The pager pulses orange, chimes and shows the word. The caregiver taps its button; the bedside unit plays a motif and says "Hjälp kommer".

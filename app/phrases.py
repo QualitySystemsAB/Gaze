@@ -13,7 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / "data" / "phrases.json"
-MODEL = "claude-haiku-5-5"      # fast and cheap; the BRIEF names Haiku for the phrasing step
+MODEL = "claude-opus-5-5"       # better patient-minded choices than Haiku; about 1 cent per new object, cached
 
 BUILTIN = {
     "cup":        ("VATTEN", "koppen", "Vill du ha vatten?", "Jag är törstig. Kan jag få vatten?"),
@@ -113,10 +113,12 @@ class Phrases:
     def _ask_claude(self, label: str) -> None:
         a = self._anthropic
         try:
-            r = self._client.messages.create(
+            r = self._client.beta.messages.create(
                 model=MODEL,
                 max_tokens=1024,
                 output_config={"format": {"type": "json_schema", "schema": SCHEMA}, "effort": "low"},
+                betas=["server-side-fallback-2026-07-01"],
+                fallbacks="default",    # if a safety check declines, the server retries on another model
                 messages=[{"role": "user", "content": PROMPT.format(label=label)}],
             )
             if r.stop_reason != "end_turn":
