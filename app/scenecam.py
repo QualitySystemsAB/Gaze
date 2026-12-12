@@ -41,8 +41,9 @@ def _centre(b):
 
 
 class SceneCam:
-    def __init__(self, index: int, conf: float = 0.3, max_fps: float = 10.0):
-        self.camera = Camera(index, 1920, 1440)      # 4:3 uses the whole sensor: a wider view than 16:9
+    def __init__(self, index, conf: float = 0.3, max_fps: float = 10.0, source=None):
+        # 4:3 uses the whole sensor: a wider view than 16:9. `source` (a PhoneFeed) replaces the camera.
+        self.camera = source if source is not None else Camera(index, 1920, 1440)
         self.model, self.kind = self._load_model()
         self.conf = conf if self.kind == "yolo" else 0.2
         self.min_dt = 1.0 / max_fps

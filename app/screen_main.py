@@ -4,7 +4,8 @@ question; a double blink says yes; board A speaks it or pages the caregiver.
 
     .venv/bin/python -m app.screen_main          # then open http://127.0.0.1:8000/look (F = fullscreen)
 
-.env: FACE_CAM (default 1, the MacBook camera), SCENE_CAM (default 0, the iPhone).
+.env: FACE_CAM (default 1, the MacBook camera), SCENE_CAM (default 0, the iPhone; "phone" streams it from
+Safari, which allows the 0.5x lens: see app/phonecam.py).
 """
 
 from __future__ import annotations
@@ -53,7 +54,8 @@ class ScreenBlick(Blick):
 
         load_dotenv(ROOT / ".env")
         face = int(os.environ.get("FACE_CAM", "1"))
-        self.scene_index = int(os.environ.get("SCENE_CAM", "0"))
+        sc = os.environ.get("SCENE_CAM", "0").strip()
+        self.scene_index: int | str = sc if sc == "phone" else int(sc)   # "phone": streamed from Safari (0.5x lens)
         super().__init__(strict=strict, camera_index=face)
         r = Rules.strict() if strict else Rules()
         r.caregiver_id, r.gap_s = CAREGIVER, 0.35
@@ -70,7 +72,15 @@ class ScreenBlick(Blick):
         self.calib_err: float | None = self.sgaze.holdout_err() if self.sgaze is not None else None
 
     def start(self) -> "ScreenBlick":
-        self.scene = SceneCam(self.scene_index).start()
+        source = None
+        if self.scene_index == "phone":
+            from .phonecam import PhoneFeed, start_phone_server
+
+            source = PhoneFeed()
+            port = int(os.environ.get("PHONE_PORT", "8443"))
+            start_phone_server(source, port)
+            print(f"[phone] open https://<this Mac's IP>:{port}/ on the phone")
+        self.scene = SceneCam(self.scene_index, source=source).start()
         super().start()
         threading.Thread(target=self._prefetch, daemon=True).start()
         self.note("start", "Skärmläge" + ("" if self.sgaze else ": tryck C för att kalibrera"))
