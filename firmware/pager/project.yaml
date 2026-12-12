@@ -1,0 +1,213 @@
+name: pager
+board: 14port
+# Board B: the caregiver's pager, on a power bank. Ports mirror board A: confirm with `atech view`.
+modules:
+  - {id: speaker,    instance: speaker, ports: [1, 2]}
+  - {id: st7735_tft, instance: screen,  ports: [3, 4]}
+  - {id: neopixel,   instance: grid,    port: 5}
+  - {id: button,     instance: btn,     port: 6}
+code:
+  globals: |
+    #include <WiFi.h>
+    #include <esp_now.h>
+
+    // ---- ESP-NOW link to the bedside unit (board A) ----
+    static uint8_t PEER[6] = {0x44, 0x1B, 0xF6, 0x77, 0xA7, 0x7C};  // the bedside unit (board A); all 0xFF = broadcast
+    struct __attribute__((packed)) Msg { char magic[4]; uint8_t type; char word[16]; uint32_t seq; };
+    enum { M_REQUEST = 1, M_COMING = 2, M_DONE = 3, M_CANCEL = 4, M_PING = 5, M_PONG = 6 };
+    static volatile bool rxReady = false;
+    static Msg rxMsg;
+    static char curWord[16] = "";
+    static bool espOk = false;
+
+    void onRecv(const uint8_t *mac, const uint8_t *data, int len) {
+      if (len != (int)sizeof(Msg) || memcmp(data, "BLIK", 4) != 0) return;
+      memcpy((void *)&rxMsg, data, sizeof(Msg));
+      rxReady = true;
+    }
+
+    void sendMsg(uint8_t type) {
+      static uint32_t seq = 0;
+      Msg m = {};
+      memcpy(m.magic, "BLIK", 4);
+      m.type = type;
+      m.seq = ++seq;
+      strncpy(m.word, curWord, sizeof(m.word) - 1);
+      if (espOk) esp_now_send(PEER, (const uint8_t *)&m, sizeof(m));
+    }
+
+    void emitEvent(const char *etype, const char *key, const char *valueJson) {
+      Serial.printf("{\"type\":\"event\",\"payload\":{\"event_type\":\"%s\",\"key\":\"%s\",\"value\":%s}}\n",
+                    etype, key, valueJson);
+      Serial.flush();
+    }
+
+    void emitMac() {
+      Serial.printf("{\"type\":\"event\",\"payload\":{\"event_type\":\"log\",\"key\":\"mac\",\"value\":\"%s\"}}\n",
+                    WiFi.macAddress().c_str());
+    }
+
+    // ---- pager states ----
+    enum PState { P_IDLE, P_ALERT, P_ACK };
+    static PState pState = P_IDLE;
+    static unsigned long stateSince = 0;
+    static unsigned long lastChime = 0;
+    static bool uiDirty = true;
+    static unsigned long lastRx = 0;     // for the link dot in the corner
+
+    void setState(PState s) {
+      pState = s;
+      stateSince = millis();
+      uiDirty = true;
+    }
+
+    void centerText(const char *text, int y, int size, uint16_t color) {
+      screen.setTextSize(size);
+      int w = screen.textWidth(text);
+      int x = (screen.width() - w) / 2;
+      if (x < 0) x = 0;
+      screen.setCursor(x, y);
+      screen.setTextColor(color);
+      screen.print(text);
+    }
+
+    void drawScreen() {
+      char buf[32];
+      screen.clear();
+      switch (pState) {
+        case P_IDLE:
+          centerText("BLICK", 16, 2, ST7735_TFT::COLOR_BLUE);
+          centerText("Inga onskemal", 48, 1, ST7735_TFT::COLOR_WHITE);
+          break;
+        case P_ALERT:
+          centerText("VILL HA:", 4, 1, ST7735_TFT::COLOR_ORANGE);
+          centerText(curWord, 22, 3, ST7735_TFT::COLOR_WHITE);
+          snprintf(buf, sizeof(buf), "Vantar %lus. Tryck!", (millis() - stateSince) / 1000);
+          centerText(buf, 64, 1, ST7735_TFT::COLOR_ORANGE);
+          break;
+        case P_ACK:
+          centerText("Du kommer", 14, 2, ST7735_TFT::COLOR_GREEN);
+          centerText(curWord, 46, 2, ST7735_TFT::COLOR_WHITE);
+          break;
+      }
+      // link dot: green if the bedside was heard in the last 10 s
+      bool linked = lastRx && millis() - lastRx < 10000;
+      screen.fillCircle(154, 5, 3, linked ? ST7735_TFT::COLOR_GREEN : 0x4208);
+      screen.display();
+    }
+
+    void drawGrid() {
+      unsigned long t = millis() - stateSince;
+      grid.clear();
+      if (pState == P_ALERT) {
+        float f = 0.2f + 0.8f * (0.5f + 0.5f * sinf(t / 200.0f));
+        grid.setAll((uint8_t)(255 * f), (uint8_t)(90 * f), 0);
+      } else if (pState == P_ACK && t < 3000) {
+        grid.setAll(0, 255, 0);
+      } else {
+        grid.setPixel(4, 0, 0, 30);
+      }
+      grid.show();
+    }
+
+    void alertChime() {
+      speaker.playNote(NOTE_C5, 90);
+      speaker.playNote(NOTE_G5, 90);
+      speaker.playNote(NOTE_C6, 140);
+    }
+
+    void startAlert(const char *word) {
+      memset(curWord, 0, sizeof(curWord));
+      strncpy(curWord, word, sizeof(curWord) - 1);
+      setState(P_ALERT);
+      alertChime();
+      lastChime = millis();
+      btn.setColor(255, 0, 0);
+      char buf[48];
+      snprintf(buf, sizeof(buf), "\"%s\"", curWord);
+      emitEvent("state", "request", buf);
+    }
+
+    void clearAlert() {
+      setState(P_IDLE);
+      btn.off();
+    }
+
+  setup: |
+    WiFi.mode(WIFI_STA);
+    if (esp_now_init() == ESP_OK) {
+      esp_now_register_recv_cb(onRecv);
+      esp_now_peer_info_t peer = {};
+      memcpy(peer.peer_addr, PEER, 6);
+      peer.channel = 0;
+      peer.encrypt = false;
+      espOk = esp_now_add_peer(&peer) == ESP_OK;
+    }
+    speaker.setVolume(0.5f);
+    stateSince = millis();
+    emitMac();
+
+  loop: |
+    // ---- radio ----
+    if (rxReady) {
+      Msg m;
+      memcpy(&m, (const void *)&rxMsg, sizeof(Msg));
+      rxReady = false;
+      lastRx = millis();
+      m.word[sizeof(m.word) - 1] = 0;
+      if (m.type == M_REQUEST) {
+        if (pState == P_ACK && strncmp(m.word, curWord, sizeof(curWord)) == 0) {
+          sendMsg(M_COMING);                       // bedside did not hear our COMING: say it again
+        } else if (pState != P_ALERT || strncmp(m.word, curWord, sizeof(curWord)) != 0) {
+          startAlert(m.word);
+        }
+      } else if (m.type == M_DONE || m.type == M_CANCEL) {
+        clearAlert();
+        emitEvent("state", "cleared", "1");
+      } else if (m.type == M_PING) {
+        sendMsg(M_PONG);
+        emitEvent("log", "ping", "1");
+        uiDirty = true;
+      }
+    }
+
+    // ---- caregiver taps: "Kommer" ----
+    if (btn.wasPressed()) {
+      if (pState == P_ALERT) {
+        setState(P_ACK);
+        sendMsg(M_COMING);
+        speaker.playNote(NOTE_E5, 80);
+        speaker.playNote(NOTE_G5, 120);
+        btn.setColor(0, 255, 0);
+        emitEvent("state", "staff_coming", "1");
+      } else if (pState == P_ACK) {
+        clearAlert();
+      }
+    }
+
+    // ---- reminders: chime again every 10 s while waiting; ACK goes quiet after 30 s ----
+    if (pState == P_ALERT && millis() - lastChime >= 10000) { alertChime(); lastChime = millis(); }
+    if (pState == P_ACK && millis() - stateSince > 30000) clearAlert();
+
+    // ---- relay fallback: the laptop can drive the pager over USB with the same words ----
+    if (atech_action == "request") {
+      startAlert(atech_value.c_str());
+      atechDone();
+    } else if (atech_action == "clear") {
+      clearAlert();
+      atechDone();
+    } else if (atech_action == "ping") {
+      sendMsg(M_PING);
+      atechDone();
+    } else if (atech_action == "whoami") {
+      emitMac();
+      atechDone();
+    }
+
+    static EveryTimer secTick;
+    if (pState == P_ALERT && secTick.ready(1000)) uiDirty = true;
+    static EveryTimer linkTick;
+    if (linkTick.ready(2000)) uiDirty = true;
+    if (uiDirty) { uiDirty = false; drawScreen(); }
+    static EveryTimer gridTick;
+    if (gridTick.ready(33)) drawGrid();
