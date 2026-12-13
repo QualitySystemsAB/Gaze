@@ -4,138 +4,462 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Gaze: try it with your eyes</title>
+<link rel="preload" href="fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<!-- Type: Hanken Grotesk (SIL Open Font License). Icons: Lucide (ISC licence). Room photo: Wikimedia Commons, public domain. -->
 <style>
-:root{--bg:#0b1220;--ink:#eef2f7;--mute:#9aa6b8;--tile:#16213a;--line:#2a3a5c;--blue:#4ea1ff;--yel:#ffcc33;--org:#ff8a3d;--grn:#3ddc84}
+@font-face{font-family:'Hanken Grotesk';src:url(fonts/hanken-grotesk.woff2) format('woff2');font-weight:100 900;font-display:swap}
+:root{--paper:#F8F5F3;--card:#FFFDFC;--ink:#2B2B2B;--body:#4A4542;--grey:#6E6A66;--rule:#DED8D4;--rule-2:#EAE5E1;--sand:#EFEAE6;--pink:#C42A55;--pink-d:#A61F47;--tint:#F6E4E9;--tint-2:#FBF1F4;--navy:#0E1116;--navy-t:#A8A19C}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
-#app{position:fixed;inset:0;display:grid;grid-template-columns:1fr 300px}
-#stage{position:relative;padding:16px 18px;display:flex;flex-direction:column;gap:12px;min-height:0}
-#top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-#top b{font-size:20px}
-#prompt{color:var(--mute)}
-.tools{display:flex;gap:8px;flex-wrap:wrap}
-.tools button{font-size:13px;padding:7px 11px}
+html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);font:400 16px/1.45 'Hanken Grotesk',system-ui,-apple-system,'Segoe UI',sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+.ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.logo{flex:none}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;height:52px;padding:0 24px;border-radius:12px;border:0;background:var(--pink);color:#fff;font-size:17px;font-weight:700;cursor:pointer;transition:background-color .15s}
+.btn:hover{background:var(--pink-d)}
+.btn .ic{width:20px;height:20px}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--rule)}
+.btn.ghost:hover{border-color:#CDC5BF;background:var(--card)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn kbd{color:rgba(255,255,255,.85);border-color:rgba(255,255,255,.35);background:transparent}
+.btn-q{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--rule);background:var(--card);color:var(--ink);font-size:15px;font-weight:600;cursor:pointer}
+.btn-q:hover{border-color:#CDC5BF}
+.btn-q:disabled{opacity:.45;cursor:default}
+.btn-q .ic{width:18px;height:18px;color:var(--grey)}
+kbd{font:600 12px/1 'Hanken Grotesk',system-ui,sans-serif;color:var(--grey);border:1px solid var(--rule);border-bottom-width:2px;border-radius:5px;padding:3px 6px;background:var(--paper)}
+.seg{display:inline-flex;height:40px;padding:3px;border-radius:10px;background:var(--sand);gap:2px;flex:none}
+.seg button{border:0;background:transparent;border-radius:8px;padding:0 11px;font-size:13px;font-weight:700;letter-spacing:.06em;color:var(--grey);cursor:pointer}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(43,43,43,.14)}
+
+/* shell */
+#app{position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,1fr) 340px}
+#stage{position:relative;padding:20px 28px 18px;display:flex;flex-direction:column;gap:16px;min-height:0;min-width:0}
+#top{display:flex;align-items:center;gap:16px;min-height:44px;padding-bottom:16px;border-bottom:1px solid var(--rule)}
+.brand{display:flex;align-items:center;gap:10px;flex:none}
+.brand b{font-size:24px;font-weight:700;letter-spacing:-.01em}
+.grow{flex:1}
+#qrow{display:flex;align-items:center;gap:14px;min-height:48px}
+#ctx{display:none;height:48px;border-radius:10px;background-repeat:no-repeat;flex:none;box-shadow:0 0 0 1px var(--rule)}
+#ctx.cdisc{width:48px;border-radius:50%;background:var(--tint);color:var(--pink);box-shadow:none;align-items:center;justify-content:center}
+#ctx.cdisc .ic{width:24px;height:24px;stroke-width:1.75}
+#prompt{margin:0;font-size:clamp(24px,3.4vh,32px);font-weight:700;line-height:1.15;letter-spacing:-.01em;min-width:0}
+.tools{display:flex;align-items:center;gap:8px;flex:none}
+
+/* screens */
 #grid{flex:1;display:grid;gap:16px;min-height:0}
-#grid.g3{grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr)}
-#grid.g2{grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,1fr)}
-.tile{position:relative;background:var(--tile);border:3px solid var(--line);border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;transition:border-color .12s,transform .12s;overflow:hidden;cursor:pointer;user-select:none;text-align:center;padding:8px}
-.tile .ico{font-size:clamp(40px,9vh,104px);line-height:1}
-.tile .lbl{font-size:clamp(19px,3.4vh,34px);font-weight:800;letter-spacing:.02em}
-.tile .sub{font-size:13px;color:var(--mute)}
-.tile.hot{border-color:var(--blue);transform:scale(1.015)}
-.tile.back{border-style:dashed}
-.tile .bar{position:absolute;left:0;bottom:0;height:9px;background:var(--blue);width:0}
-#grid.scene{grid-template-columns:1fr 190px}
-#host{position:relative;min-height:0;min-width:0;display:flex;align-items:center;justify-content:center}
-#wrap{position:relative;border-radius:16px;overflow:hidden;background:#000}
-#wrap img{position:absolute;inset:0;width:100%;height:100%;display:block}
-.tile.spot{position:absolute;background:rgba(0,0,0,.06);border:3px solid rgba(255,255,255,.9);border-radius:12px;padding:0;box-shadow:0 0 0 1px rgba(0,0,0,.45),inset 0 0 0 1px rgba(0,0,0,.25)}
-.tile.spot.hot{border-color:var(--blue);background:rgba(78,161,255,.25);transform:none}
-.spot .chip{position:absolute;left:6px;top:6px;background:rgba(11,18,32,.88);color:#fff;font-weight:800;font-size:clamp(11px,1.6vh,15px);padding:2px 8px;border-radius:8px;letter-spacing:.03em;white-space:nowrap}
+#grid.g2{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
+#grid.scene{grid-template-columns:minmax(0,1fr) 230px}
+.tile{position:relative;background:var(--card);border:2px solid var(--rule);border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;overflow:hidden;cursor:pointer;user-select:none;text-align:center;padding:16px 20px;transition:border-color .15s,background-color .15s}
+.tile.hot{border-color:var(--pink);background:var(--tint-2)}
+.tile .bar{position:absolute;left:0;bottom:0;height:6px;background:var(--pink);width:0}
+.disc{width:clamp(72px,15vh,148px);aspect-ratio:1;min-height:0;border-radius:50%;background:var(--tint);color:var(--pink);display:flex;align-items:center;justify-content:center;flex:none}
+.disc .ic{width:50%;height:auto;aspect-ratio:1;stroke-width:1.6}
+.tile .lbl{font-size:clamp(22px,3.6vh,36px);font-weight:700;line-height:1.1;letter-spacing:-.01em}
+.tile .say{max-width:34ch;font-size:clamp(14px,1.9vh,18px);line-height:1.35;color:var(--grey)}
+.tile .say .ic{display:inline-block;width:1.05em;height:1.05em;margin-right:.4em;vertical-align:-.16em}
+.tile .sub{font-size:14px;font-weight:600;color:var(--grey)}
+.tile.back{background:transparent}
+.tile.back .disc{background:var(--sand);color:var(--body)}
+.tile.back.hot{background:var(--tint-2)}
 #fixed{display:grid;grid-template-rows:1fr 1fr;gap:16px;min-height:0}
-.credit{position:absolute;right:8px;bottom:6px;font-size:11px;color:rgba(255,255,255,.85);text-shadow:0 1px 2px #000;z-index:2;pointer-events:none}
-.crop{height:min(24vh,220px);max-width:90%;border-radius:12px;border:2px solid var(--line);background-repeat:no-repeat}
-.tag{position:absolute;top:10px;left:12px;font-size:11px;color:var(--mute);border:1px solid var(--line);border-radius:99px;padding:1px 8px}
-#ask{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#0f1830;border:3px solid var(--yel);border-radius:24px;padding:28px 34px;text-align:center;z-index:20;display:none;min-width:min(560px,90%)}
-#ask h2{margin:0 0 8px;font-size:clamp(26px,5vh,46px)}
-#ask p{margin:0 0 14px;color:var(--mute);font-size:19px}
-#ask .t{height:8px;background:var(--line);border-radius:9px;overflow:hidden}
-#ask .t i{display:block;height:100%;background:var(--yel);width:100%}
-#banner{min-height:30px;font-size:19px;font-weight:700}
-#side{background:#0f1830;border-left:1px solid var(--line);padding:14px;display:flex;flex-direction:column;gap:12px;overflow:auto}
-#side h3{margin:0;font-size:13px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
-#cam{width:100%;border-radius:12px;transform:scaleX(-1);background:#000;aspect-ratio:4/3;object-fit:cover}
-#status{font-size:13px;color:var(--mute)}
-#pager{border-radius:18px;padding:14px;border:3px solid var(--line);background:#121c33;text-align:center}
-#pager .w{font-size:26px;font-weight:800;min-height:36px}
-#pager .s{font-size:14px;color:var(--mute);min-height:20px}
-#pager.on{border-color:var(--org);animation:pulse 1s infinite}
-#pager.ok{border-color:var(--grn)}
-@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(255,138,61,.25)}}
-#log{font-size:13px;color:var(--mute);display:flex;flex-direction:column;gap:4px}
-button{font:inherit;font-weight:700;padding:12px 20px;border-radius:12px;border:0;background:var(--blue);color:#06101f;cursor:pointer}
-button.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
-button:disabled{opacity:.4;cursor:default}
-#dot{position:fixed;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;background:rgba(255,204,51,.8);box-shadow:0 0 0 5px rgba(255,204,51,.25);pointer-events:none;z-index:50;display:none}
-#overlay{position:fixed;inset:0;background:rgba(11,18,32,.97);z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px}
-#overlay h1{margin:0;font-size:clamp(30px,6vw,54px)}
-#overlay p{margin:0;max-width:640px;color:var(--mute)}
-#overlay ol{text-align:left;max-width:560px;margin:4px 0;color:var(--ink)}
-#overlay .row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
-#calDot{position:fixed;width:36px;height:36px;margin:-18px 0 0 -18px;border-radius:50%;background:var(--yel);z-index:60;display:none;transition:left .4s,top .4s}
-#calDot::after{content:"";position:absolute;left:14px;top:14px;width:8px;height:8px;border-radius:50%;background:#000}
+#fixed .disc{width:clamp(56px,10vh,96px)}
+#fixed .lbl{font-size:clamp(20px,3vh,30px)}
+#host{position:relative;min-height:0;min-width:0;display:flex;align-items:center;justify-content:center}
+#wrap{position:relative;border-radius:20px;overflow:hidden;background:var(--sand)}
+#wrap img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.spot{position:absolute;border:2px solid rgba(255,255,255,.95);border-radius:14px;box-shadow:0 0 0 1px rgba(14,17,22,.35)}
+.tile.spot{background:rgba(255,253,252,.05);padding:0;display:block}
+.spot.hot,.tile.spot.hot{border-color:var(--pink);background:rgba(196,42,85,.2);box-shadow:0 0 0 1px rgba(14,17,22,.35),0 0 0 4px rgba(196,42,85,.35)}
+.spot .chip{position:absolute;left:8px;top:8px;background:rgba(14,17,22,.86);color:#fff;font-weight:700;font-size:clamp(11px,1.5vh,14px);line-height:1;padding:6px 10px;border-radius:999px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+.spot.hot .chip{background:var(--pink)}
+#banner{min-height:26px;font-size:18px;font-weight:600;color:var(--body)}
+
+/* confirm */
+#ask{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:20;display:none;width:min(560px,90%);background:var(--card);border:1px solid var(--rule);border-radius:24px;padding:32px 36px 28px;text-align:center;box-shadow:0 0 0 100vmax rgba(248,245,243,.8),0 24px 60px rgba(14,17,22,.14)}
+#ask .disc{width:96px;margin:0 auto 16px}
+#ask h2{margin:0 0 6px;font-size:clamp(28px,4.6vh,42px);font-weight:700;line-height:1.1;letter-spacing:-.01em}
+#ask p{margin:0 0 20px;color:var(--grey);font-size:18px}
+#ask .t{height:6px;background:var(--rule-2);border-radius:9px;overflow:hidden}
+#ask .t i{display:block;height:100%;background:var(--pink);width:100%}
+#ask .row{display:flex;justify-content:center;margin-top:20px}
+
+/* side panel */
+#side{background:var(--card);border-left:1px solid var(--rule);padding:22px 22px 18px;display:flex;flex-direction:column;gap:24px;overflow:auto;min-height:0}
+.sec{display:flex;flex-direction:column;gap:10px;min-width:0}
+.sec-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.lab{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--grey);margin:0}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--body);background:var(--paper);border:1px solid var(--rule);border-radius:999px;padding:3px 9px}
+.pill .ic{width:13px;height:13px}
+.camwrap{position:relative;border-radius:14px;overflow:hidden;background:var(--sand);aspect-ratio:4/3}
+#cam{position:absolute;inset:0;width:100%;height:100%;transform:scaleX(-1);object-fit:cover;display:block}
+.camoff{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#B4ABA5}
+.camoff .ic{width:40px;height:40px;stroke-width:1.5}
+.camwrap.live .camoff{display:none}
+#status{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--body)}
+#status::before{content:"";width:8px;height:8px;border-radius:50%;background:#BDB5AF;flex:none}
+#status.ok::before{background:var(--pink)}
+#pager{border-radius:18px;padding:16px 18px 18px;background:var(--navy);color:var(--paper);border:2px solid var(--navy);transition:border-color .2s}
+#pager .ph{display:flex;align-items:center;gap:8px;margin-bottom:14px;font-size:13px;font-weight:600;color:var(--navy-t)}
+#pager .ph .ic{width:16px;height:16px}
+#pager .ph span{flex:1}
+#pager .w{font-size:26px;font-weight:700;line-height:1.15;min-height:30px;letter-spacing:-.005em}
+#pager .s{font-size:14px;color:var(--navy-t);min-height:20px;margin-top:4px}
+#pager.on{border-color:var(--pink);animation:pulse 1.2s ease-in-out infinite}
+#pager.ok{border-color:#3A414D}
+@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(196,42,85,.28)}}
+#bCome{margin-top:14px;width:100%;height:44px;font-size:16px}
+#log{display:flex;flex-direction:column;font-size:14px;color:var(--body)}
+#log div{display:flex;gap:12px;padding:9px 0;border-top:1px solid var(--rule-2)}
+#log time{color:var(--grey);font-variant-numeric:tabular-nums;flex:none}
+#log b{font-weight:700;color:var(--ink)}
+#log .empty{color:var(--grey)}
+
+/* gaze dot and calibration */
+#dot{position:fixed;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;border:3px solid var(--pink);background:rgba(196,42,85,.14);pointer-events:none;z-index:50;display:none}
+#dot::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:var(--pink)}
+#calScrim{position:fixed;inset:0;background:var(--paper);z-index:55;display:none}
+#calDot{position:fixed;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:var(--pink);box-shadow:0 0 0 8px rgba(196,42,85,.16);z-index:60;display:none;transition:left .4s,top .4s}
+#calDot::after{content:"";position:absolute;left:16px;top:16px;width:8px;height:8px;border-radius:50%;background:#fff}
 #calDot.go{animation:shrink 1.1s ease-in forwards}
 @keyframes shrink{to{transform:scale(.45)}}
-#calBox{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:70;display:none;flex-direction:column;align-items:center;gap:10px;text-align:center;background:#0f1830;border:3px solid var(--yel);border-radius:24px;padding:28px 34px;width:min(560px,92vw)}
-#calBox h2{margin:0;font-size:clamp(24px,4vh,34px)}
-#calBox p{margin:0;color:var(--mute)}
-#calBox p b{color:var(--yel)}
-#calCount{font-size:22px;font-weight:800;color:var(--yel)}
-#calMsg{position:fixed;left:50%;bottom:8%;transform:translateX(-50%);z-index:60;color:var(--mute);display:none}
-@media (max-width:820px){#grid.scene{grid-template-columns:1fr;grid-template-rows:1fr 90px}#fixed{grid-template-rows:none;grid-template-columns:1fr 1fr}#app{grid-template-columns:1fr;grid-template-rows:1fr auto}#side{border-left:0;border-top:1px solid var(--line);flex-direction:row;flex-wrap:wrap;max-height:34vh}#cam{width:120px}#pager{flex:1;min-width:160px}#log{display:none}}
+#calMsg{position:fixed;left:50%;bottom:7%;transform:translateX(-50%);z-index:60;color:var(--grey);font-size:18px;font-weight:600;display:none;white-space:nowrap}
+#calBox{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:70;display:none;flex-direction:column;align-items:center;gap:12px;text-align:center;background:var(--card);border:1px solid var(--rule);border-radius:24px;padding:36px 40px 32px;width:min(560px,92vw);box-shadow:0 24px 60px rgba(14,17,22,.12)}
+#calBox .disc{width:72px}
+#calBox .disc .ic{width:36px;height:36px}
+#calBox h2{margin:0;font-size:clamp(26px,4vh,34px);font-weight:700;line-height:1.1;letter-spacing:-.01em}
+#calBox p{margin:0;color:var(--body);font-size:17px;max-width:44ch}
+#calCount{font-size:16px;font-weight:700;color:var(--pink);font-variant-numeric:tabular-nums;min-height:22px}
+
+/* start screen */
+#overlay{position:fixed;inset:0;background:var(--paper);z-index:40;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:clamp(32px,5vw,88px);padding:clamp(28px,6vh,72px) clamp(28px,6vw,104px);overflow:auto}
+.o-l{display:flex;flex-direction:column;gap:22px;max-width:620px}
+.o-top{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.o-brand{display:flex;align-items:center;gap:12px}
+.o-brand b{font-size:28px;font-weight:700;letter-spacing:-.01em}
+.kick{margin:0;font-size:20px;color:var(--grey)}
+#overlay h1{margin:-10px 0 0;font-size:clamp(38px,5.2vw,68px);font-weight:700;line-height:1.04;letter-spacing:-.02em}
+.lede{margin:0;font-size:clamp(17px,1.4vw,20px);color:var(--body);max-width:50ch}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px;counter-reset:s}
+.steps li{display:flex;gap:14px;align-items:flex-start;font-size:17px;counter-increment:s}
+.steps li::before{content:counter(s);flex:none;width:30px;height:30px;border-radius:50%;background:var(--tint);color:var(--pink);font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;margin-top:-3px}
+.o-row{display:flex;gap:12px;flex-wrap:wrap}
+.priv{display:flex;align-items:center;gap:8px;margin:0;font-size:14px;color:var(--grey)}
+.priv .ic{width:16px;height:16px}
+.mob{display:none;align-items:flex-start;gap:10px;margin:0;padding:12px 14px;border-radius:12px;background:var(--tint-2);border:1px solid var(--tint);font-size:15px;line-height:1.45;color:var(--ink)}
+.mob .ic{width:18px;height:18px;margin-top:2px;color:var(--pink)}
+@media (pointer:coarse),(max-width:700px){.mob{display:flex}}
+#oMsg{color:var(--pink);font-weight:600;min-height:22px;margin:-8px 0 0}
+.o-r{display:flex;flex-direction:column;gap:16px;min-width:0}
+.o-photo{position:relative;border-radius:24px;overflow:hidden;aspect-ratio:4/3;background:var(--sand)}
+.o-photo img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.o-photo .ring{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;border:3px solid var(--pink);background:rgba(255,255,255,.35)}
+.o-photo .ring::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:var(--pink)}
+.o-note{margin:0;font-size:14px;color:var(--grey);max-width:62ch}
+
+@media (max-width:900px){
+  #app{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}
+  #side{border-left:0;border-top:1px solid var(--rule);flex-direction:row;flex-wrap:wrap;max-height:36vh;gap:14px;padding:14px}
+  #side .sec{flex:1;min-width:180px}
+  .camwrap{width:140px}
+  .sec.logs{display:none}
+  #grid.scene{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) 96px}
+  #fixed{grid-template-rows:none;grid-template-columns:1fr 1fr}
+  #fixed .tile{flex-direction:row}
+  .tools .t,.tools kbd{display:none}
+  #overlay{grid-template-columns:1fr}
+  .o-r{display:none}
+}
+@media (max-width:600px){
+  #stage{padding:10px 14px 8px;gap:10px}
+  #top{gap:8px;min-height:36px;padding-bottom:10px}
+  .brand{gap:8px}
+  .brand .logo{width:26px;height:26px}
+  .brand b{font-size:20px}
+  .tools{gap:6px}
+  .seg{height:36px}
+  .seg button{padding:0 9px}
+  .btn-q{height:36px;padding:0 9px}
+  #qrow{gap:10px;min-height:40px}
+  #ctx{height:40px}
+  #ctx.cdisc{width:40px}
+  #prompt{font-size:21px}
+  #grid{gap:10px}
+  .tile{border-radius:16px;padding:10px;gap:6px}
+  #grid.g2 .disc{width:clamp(44px,9vh,72px)}
+  .tile .lbl{font-size:clamp(18px,2.8vh,24px)}
+  .tile .say{display:none}
+  #grid.scene{display:flex;flex-direction:column}
+  #host{flex:0 1 auto;width:100%;aspect-ratio:4/3}
+  .tile.spot{overflow:visible;border-radius:10px}
+  .spot .chip{left:4px;top:4px;font-size:10px;padding:4px 6px;letter-spacing:.03em}
+  .spot.r .chip{left:auto;right:4px}
+  #fixed{flex:1 0 76px;gap:10px;container-type:size}
+  #fixed .tile{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;column-gap:10px;row-gap:2px;justify-items:start;align-content:center;text-align:left;padding:10px 12px}
+  #fixed .disc{grid-row:1 / span 2;width:44px}
+  #fixed .lbl{font-size:20px;align-self:end}
+  #fixed .sub{font-size:12px;line-height:1.25;align-self:start}
+  @container (min-height:170px){
+    #fixed .tile{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px}
+    #fixed .disc{width:clamp(56px,9vh,80px)}
+    #fixed .lbl{font-size:24px;align-self:auto}
+    #fixed .sub{font-size:13px;align-self:auto}
+  }
+  #banner{font-size:15px;min-height:20px}
+  #ask{width:calc(100% - 28px);padding:24px 20px 20px}
+  #ask .disc{width:72px}
+  #ask p{font-size:16px}
+  #side{padding:10px 14px 12px;gap:10px}
+  #side .sec:has(.camwrap:not(.live)){display:none}
+  #side .sec{min-width:0}
+  .camwrap{width:110px}
+  #pager{padding:12px 14px;border-radius:14px}
+  #pager .ph{margin-bottom:6px}
+  #pager .w{font-size:22px;min-height:26px}
+  #bCome{margin-top:10px;height:40px}
+}
+@media (max-width:360px){
+  .seg button{padding:0 7px}
+  .btn-q{padding:0 7px}
+  #fixed .tile{padding:8px 10px;column-gap:8px}
+  #fixed .disc{width:34px}
+  #fixed .lbl{font-size:17px}
+}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-blinds" viewBox="0 0 24 24"><path d="M3 3h18"/><path d="M20 7H8"/><path d="M20 11H8"/><path d="M10 19h10"/><path d="M8 15h12"/><path d="M4 3v14"/><circle cx="4" cy="19" r="2"/></symbol>
+<symbol id="i-wind" viewBox="0 0 24 24"><path d="M12.8 19.6A2 2 0 1 0 14 16H2"/><path d="M17.5 8a2.5 2.5 0 1 1 2 4H2"/><path d="M9.8 4.4A2 2 0 1 1 11 8H2"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol>
+<symbol id="i-lightbulb" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+<symbol id="i-sun-dim" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 4h.01"/><path d="M20 12h.01"/><path d="M12 20h.01"/><path d="M4 12h.01"/><path d="M17.657 6.343h.01"/><path d="M17.657 17.657h.01"/><path d="M6.343 17.657h.01"/><path d="M6.343 6.343h.01"/></symbol>
+<symbol id="i-armchair" viewBox="0 0 24 24"><path d="M19 9V6a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v3"/><path d="M3 16a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v1.5a.5.5 0 0 1-.5.5h-9a.5.5 0 0 1-.5-.5V11a2 2 0 0 0-4 0z"/><path d="M5 18v2"/><path d="M19 18v2"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+<symbol id="i-hand-heart" viewBox="0 0 24 24"><path d="M11 14h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 16"/><path d="m7 20 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9"/><path d="m2 15 6 6"/><path d="M19.5 8.5c.7-.7 1.5-1.6 1.5-2.7A2.73 2.73 0 0 0 16 4a2.78 2.78 0 0 0-5 1.8c0 1.2.8 2 1.5 2.8L16 12Z"/></symbol>
+<symbol id="i-chevrons-up" viewBox="0 0 24 24"><path d="m17 11-5-5-5 5"/><path d="m17 18-5-5-5 5"/></symbol>
+<symbol id="i-rotate-cw" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></symbol>
+<symbol id="i-snowflake" viewBox="0 0 24 24"><line x1="2" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="22"/><path d="m20 16-4-4 4-4"/><path d="m4 8 4 4-4 4"/><path d="m16 4-4 4-4-4"/><path d="m8 20 4-4 4 4"/></symbol>
+<symbol id="i-droplets" viewBox="0 0 24 24"><path d="M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05z"/><path d="M12.56 6.6A10.97 10.97 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97"/></symbol>
+<symbol id="i-siren" viewBox="0 0 24 24"><path d="M7 18v-6a5 5 0 1 1 10 0v6"/><path d="M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2z"/><path d="M21 12h1"/><path d="M18.5 4.5 18 5"/><path d="M2 12h1"/><path d="M12 2v1"/><path d="m4.929 4.929.707.707"/><path d="M12 12v6"/></symbol>
+<symbol id="i-glass-water" viewBox="0 0 24 24"><path d="M5.116 4.104A1 1 0 0 1 6.11 3h11.78a1 1 0 0 1 .994 1.105L17.19 20.21A2 2 0 0 1 15.2 22H8.8a2 2 0 0 1-2-1.79z"/><path d="M6 12a5 5 0 0 1 6 0 5 5 0 0 0 6 0"/></symbol>
+<symbol id="i-smartphone" viewBox="0 0 24 24"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></symbol>
+<symbol id="i-glasses" viewBox="0 0 24 24"><circle cx="6" cy="15" r="4"/><circle cx="18" cy="15" r="4"/><path d="M14 15a2 2 0 0 0-2-2 2 2 0 0 0-2 2"/><path d="M2.5 13 5 7c.7-1.3 1.4-2 3-2"/><path d="M21.5 13 19 7c-.7-1.3-1.5-2-3-2"/></symbol>
+<symbol id="i-bell-ring" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><path d="M4 2C2.8 3.7 2 5.7 2 8"/><path d="M22 8c0-2.3-.8-4.3-2-6"/></symbol>
+<symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+<symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+<symbol id="i-scan-eye" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="1"/><path d="M18.944 12.33a1 1 0 0 0 0-.66 7.5 7.5 0 0 0-13.888 0 1 1 0 0 0 0 .66 7.5 7.5 0 0 0 13.888 0"/></symbol>
+<symbol id="i-crosshair" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="22" x2="18" y1="12" y2="12"/><line x1="6" x2="2" y1="12" y2="12"/><line x1="12" x2="12" y1="6" y2="2"/><line x1="12" x2="12" y1="22" y2="18"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-mouse-pointer-2" viewBox="0 0 24 24"><path d="M4.037 4.688a.495.495 0 0 1 .651-.651l16 6.5a.5.5 0 0 1-.063.947l-6.124 1.58a2 2 0 0 0-1.438 1.435l-1.579 6.126a.5.5 0 0 1-.947.063z"/></symbol>
+<symbol id="i-radio" viewBox="0 0 24 24"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+<symbol id="i-volume-2" viewBox="0 0 24 24"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/></symbol>
+<symbol id="i-zap" viewBox="0 0 24 24"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></symbol>
+<symbol id="i-lungs" viewBox="0 0 24 24"><path d="M12 4v7"/><path d="M12 11c0 1.6-.9 2.7-2.2 3.3"/><path d="M12 11c0 1.6.9 2.7 2.2 3.3"/><path d="M8.6 7.2C6 7.9 3.4 11.6 3 16.4c-.2 2.2.8 3.6 2.7 3.6 2.6 0 4.3-1.5 4.3-4.6V9.1c0-1.3-.5-2.1-1.4-1.9z"/><path d="M15.4 7.2c2.6.7 5.2 4.4 5.6 9.2.2 2.2-.8 3.6-2.7 3.6-2.6 0-4.3-1.5-4.3-4.6V9.1c0-1.3.5-2.1 1.4-1.9z"/></symbol>
+<symbol id="i-pain1" viewBox="0 0 24 24"><rect x="3.5" y="14" width="4" height="7" rx="1.5" fill="currentColor"/><rect x="10" y="9" width="4" height="12" rx="1.5"/><rect x="16.5" y="3" width="4" height="18" rx="1.5"/></symbol>
+<symbol id="i-pain2" viewBox="0 0 24 24"><rect x="3.5" y="14" width="4" height="7" rx="1.5" fill="currentColor"/><rect x="10" y="9" width="4" height="12" rx="1.5" fill="currentColor"/><rect x="16.5" y="3" width="4" height="18" rx="1.5"/></symbol>
+<symbol id="i-pain3" viewBox="0 0 24 24"><rect x="3.5" y="14" width="4" height="7" rx="1.5" fill="currentColor"/><rect x="10" y="9" width="4" height="12" rx="1.5" fill="currentColor"/><rect x="16.5" y="3" width="4" height="18" rx="1.5" fill="currentColor"/></symbol>
+<symbol id="i-gaze" viewBox="0 0 150 150"><circle cx="75" cy="75" r="65.25" fill="none" stroke="#C42A55" stroke-width="19.5"/><circle cx="100.05" cy="52.8" r="27.75" fill="#C42A55" stroke="none"/></symbol>
+</defs></svg>
+
 <div id="app">
-  <div id="stage">
-    <div id="top">
-      <div><b>Gaze</b> <span id="prompt">Titta på det du vill ha i 2 sekunder</span></div>
+  <main id="stage">
+    <header id="top">
+      <div class="brand"><svg class="logo" width="30" height="30" aria-hidden="true"><use href="#i-gaze"/></svg><b>Gaze</b></div>
+      <span class="grow"></span>
       <div class="tools">
-        <button class="ghost" id="bCal">Kalibrera (C)</button>
-        <button class="ghost" id="bDrift">Justera (D)</button>
-        <button class="ghost" id="bDot">Visa blick (G)</button>
+        <div class="seg" role="group" aria-label="Language"><button data-lang="sv">SV</button><button data-lang="en">EN</button></div>
+        <button class="btn-q" id="bCal"><svg class="ic"><use href="#i-scan-eye"/></svg><span class="t" data-t="cal"></span><kbd>C</kbd></button>
+        <button class="btn-q" id="bDrift"><svg class="ic"><use href="#i-crosshair"/></svg><span class="t" data-t="adjust"></span><kbd>D</kbd></button>
+        <button class="btn-q" id="bDot"><svg class="ic"><use href="#i-eye"/></svg><span class="t" data-t="showGaze"></span><kbd>G</kbd></button>
       </div>
+    </header>
+    <div id="qrow"><span id="ctx"></span><h1 id="prompt"></h1></div>
+    <div id="grid" class="g2"></div>
+    <div id="banner" aria-live="polite"></div>
+    <div id="ask" role="dialog" aria-live="assertive">
+      <div class="disc" id="askIc"></div>
+      <h2 id="askQ"></h2>
+      <p id="askP"></p>
+      <div class="t"><i id="askT"></i></div>
+      <div class="row"><button class="btn" id="bYes"><svg class="ic"><use href="#i-check"/></svg><span data-t="yes"></span><kbd>J</kbd></button></div>
     </div>
-    <div id="grid" class="g3"></div>
-    <div id="banner"></div>
-    <div id="ask"><h2 id="askQ"></h2><p id="askP">Blinka två gånger för ja</p><div class="t"><i id="askT"></i></div><div class="row" style="margin-top:14px"><button id="bYes">Ja (J)</button></div></div>
-  </div>
-  <div id="side">
-    <h3>Din kamera (stannar på enheten)</h3>
-    <video id="cam" playsinline muted></video>
-    <div id="status">Kameran är av</div>
-    <h3>Personalens personsökare (simulerad)</h3>
-    <div id="pager"><div class="w" id="pW">Inget</div><div class="s" id="pS">Väntar på förfrågan</div><button id="bCome" disabled style="margin-top:10px;display:none">Kommer</button></div>
-    <h3>Logg</h3>
-    <div id="log"></div>
-  </div>
+  </main>
+  <aside id="side">
+    <section class="sec">
+      <div class="sec-h"><p class="lab" data-t="camera"></p><span class="pill"><svg class="ic"><use href="#i-lock"/></svg><span data-t="onDevice"></span></span></div>
+      <div class="camwrap" id="camwrap"><video id="cam" playsinline muted></video><div class="camoff"><svg class="ic"><use href="#i-camera"/></svg></div></div>
+      <div id="status"></div>
+    </section>
+    <section class="sec">
+      <p class="lab" data-t="pagerLab"></p>
+      <div id="pager">
+        <div class="ph"><svg class="ic"><use href="#i-radio"/></svg><span id="pLoc"></span></div>
+        <div class="w" id="pW"></div>
+        <div class="s" id="pS"></div>
+        <button class="btn" id="bCome" disabled style="display:none"><span data-t="come"></span></button>
+      </div>
+    </section>
+    <section class="sec logs">
+      <p class="lab" data-t="activity"></p>
+      <div id="log"></div>
+    </section>
+  </aside>
 </div>
+
 <div id="dot"></div>
+<div id="calScrim"></div>
 <div id="calDot"></div>
-<div id="calMsg">Följ den gula punkten med blicken. Håll huvudet stilla.</div>
-<div id="calBox"><h2>Calibration is about to begin</h2><p>Yellow dots will appear one at a time around the screen.<br><b>Follow each yellow dot with your eyes</b> until it moves on.</p><p>Keep your head still. It takes about 15 seconds.</p><div id="calCount"></div><button id="bCalGo">Start now</button></div>
-<div id="overlay">
-  <h1>Gaze</h1>
-  <p>Gaze lets someone who can only move their eyes ask for things at the bedside. Try it with your own eyes. The camera image stays on this device; face tracking runs in your browser.</p>
-  <ol>
-    <li>Allow the camera. Sit at arm's length, face lit, head still.</li>
-    <li>Follow the yellow dot with your eyes (about 15 seconds).</li>
-    <li>Look at a tile for 2 seconds, then at a choice.</li>
-    <li>Blink twice for yes. The caregiver's pager lights up; press <b>Kommer</b> to answer as the nurse.</li>
-  </ol>
-  <p style="font-size:14px">This device has no scene camera, so Gaze shows a photo of a real hospital room instead. Here the objects are marked by hand and the choices are pre-generated; in Gaze, a second camera finds the objects (YOLOE) and Claude names them and writes the choices.</p>
-  <div class="row"><button id="bStart">Start with my eyes</button><button class="ghost" id="bMouse">Use the mouse instead</button></div>
-  <div id="oMsg" style="color:var(--org)"></div>
+<div id="calMsg" data-t="calMsg"></div>
+<div id="calBox">
+  <div class="disc"><svg class="ic"><use href="#i-scan-eye"/></svg></div>
+  <h2 data-t="calH"></h2>
+  <p data-t="calP1"></p>
+  <p data-t="calP2"></p>
+  <div id="calCount"></div>
+  <button class="btn" id="bCalGo"><span data-t="calGo"></span></button>
 </div>
+
+<div id="overlay">
+  <div class="o-l">
+    <div class="o-top">
+      <div class="o-brand"><svg class="logo" width="36" height="36" aria-hidden="true"><use href="#i-gaze"/></svg><b>Gaze</b></div>
+      <div class="seg" role="group" aria-label="Language"><button data-lang="sv">SV</button><button data-lang="en">EN</button></div>
+    </div>
+    <p class="kick" data-t="oKick"></p>
+    <h1 data-t="oH"></h1>
+    <p class="lede" data-t="oLede"></p>
+    <p class="mob"><svg class="ic"><use href="#i-smartphone"/></svg><span data-t="oMobile"></span></p>
+    <ol class="steps"><li data-t="oS1"></li><li data-t="oS2"></li><li data-t="oS3"></li><li data-t="oS4"></li></ol>
+    <div class="o-row">
+      <button class="btn" id="bStart"><svg class="ic"><use href="#i-eye"/></svg><span data-t="oStart"></span></button>
+      <button class="btn ghost" id="bMouse"><svg class="ic"><use href="#i-mouse-pointer-2"/></svg><span data-t="oMouse"></span></button>
+    </div>
+    <p class="priv"><svg class="ic"><use href="#i-lock"/></svg><span data-t="oPriv"></span></p>
+    <p id="oMsg"></p>
+  </div>
+  <div class="o-r">
+    <div class="o-photo" id="hero"></div>
+    <p class="o-note" data-t="oNote"></p>
+  </div>
+</div>
+
 <script type="module">
 const $ = (id) => document.getElementById(id);
-// Objects in the room photo: box = [left, top, width, height] in % of the photo (1600 x 1200).
 const PHOTO = 'room.jpg', PHOTO_AR = 1600 / 1200;
+
+// ---------- language ----------
+let LANG = (navigator.language || '').toLowerCase().startsWith('sv') ? 'sv' : 'en';
+const T = {
+  sv: {
+    browse: 'Titta på det du vill ha i 2 sekunder', cal: 'Kalibrera', adjust: 'Justera', showGaze: 'Visa blick',
+    yes: 'Ja', back: 'Tillbaka', askEyes: 'Blinka två gånger för ja', askMouse: 'Klicka Ja, eller blinka två gånger',
+    askSpeak: '{q}? Blinka två gånger för ja.', notNow: 'Okej, inte nu.',
+    sent: 'Skickat till personalen. Väntar på svar…', escalated: 'Ingen svarade på {s} s. Gaze säger det högt.',
+    coming: 'Hjälp kommer, svar efter {s} s', comingSpeak: 'Hjälp kommer.',
+    calibrated: 'Kalibrerad, fel ungefär {e} % av skärmen. Tryck D för att justera om pricken ligger fel.', adjusted: 'Justerad.',
+    camera: 'Kamera', onDevice: 'Stannar på enheten', camOff: 'Kameran är av', faceOk: 'Ansiktet syns',
+    faceNo: 'Ansiktet syns inte. Mer ljus, sitt närmare.', mouseMode: 'Musläge: musen är blicken. Vila på en ruta.',
+    pagerLab: 'Personsökare (simulerad)', loc: 'Sal 4 · Säng 2', pIdle: 'Inga förfrågningar', pIdleS: 'Redo',
+    pWait: 'väntar {s} s', pAck: 'svar efter {s} s', come: 'Kommer',
+    activity: 'Logg', logEmpty: 'Inget ännu', logSent: 'skickat', logSaid: 'sagt högt', logCame: 'kommer efter {s} s',
+    calMsg: 'Följ punkten med blicken. Håll huvudet stilla.', calH: 'Följ punkterna med blicken',
+    calP1: 'Rosa punkter visas en i taget runt skärmen. Titta på varje punkt tills den flyttar sig.',
+    calP2: 'Håll huvudet stilla. Det tar ungefär 15 sekunder.', calCount: 'Startar om {n}…', calGo: 'Starta nu',
+    calFail: 'Gaze såg inte dina ögon tillräckligt bra. Mer ljus på ansiktet, sitt närmare och försök igen.',
+    oKick: 'Interaktiv demo', oH: 'Be om det du behöver, med blicken.',
+    oLede: 'Gaze låter den som bara kan röra ögonen be om saker vid sängen. Prova med dina egna ögon.',
+    oS1: 'Tillåt kameran. Sitt på en armlängds avstånd med ljus på ansiktet.',
+    oS2: 'Följ punkterna med blicken i ungefär 15 sekunder.',
+    oS3: 'Titta på ett föremål i 2 sekunder, sedan på det du vill.',
+    oS4: 'Blinka två gånger för ja. Personalens personsökare tänds.',
+    oStart: 'Starta med blicken', oMouse: 'Använd musen i stället',
+    oMobile: 'På mobil eller surfplatta? Öppna sidan på en dator med webbkamera för att prova med ögonen. Här kan du välja ”Använd musen i stället” och trycka på rutorna.',
+    oPriv: 'Kamerabilden stannar på enheten. Ansiktsspårningen körs i webbläsaren.',
+    oNote: 'Datorn har ingen scenkamera, så demon visar ett foto av ett riktigt sjukhusrum. Här är föremålen markerade för hand och valen skrivna i förväg. I Gaze hittar en andra kamera föremålen (YOLOE) och Claude namnger dem och skriver valen.',
+    oStarting: 'Startar kameran och ansiktsspårningen…',
+    noCam: 'Ingen kameraåtkomst. Tillåt kameran i adressfältet, eller använd musen.',
+    noTrack: 'Ansiktsspårningen kunde inte laddas i den här webbläsaren. Använd musen, eller prova Chrome.',
+    photoAlt: 'Ett sjukhusrum med två sängar, fönster, fåtöljer och ett nattduksbord',
+  },
+  en: {
+    browse: 'Look at what you need for 2 seconds', cal: 'Calibrate', adjust: 'Adjust', showGaze: 'Show gaze',
+    yes: 'Yes', back: 'Back', askEyes: 'Blink twice for yes', askMouse: 'Click Yes, or blink twice',
+    askSpeak: '{q}? Blink twice for yes.', notNow: 'Okay, not now.',
+    sent: 'Sent to the staff. Waiting for a reply…', escalated: 'No reply in {s} s. Gaze says it out loud.',
+    coming: 'Help is coming, answered in {s} s', comingSpeak: 'Help is coming.',
+    calibrated: 'Calibrated, error about {e} % of the screen. Press D to adjust if the dot is off.', adjusted: 'Adjusted.',
+    camera: 'Camera', onDevice: 'Stays on this device', camOff: 'Camera is off', faceOk: 'Face visible',
+    faceNo: 'Face not visible. More light, sit closer.', mouseMode: 'Mouse mode: the pointer is your gaze. Rest on a tile.',
+    pagerLab: 'Nurse pager (simulated)', loc: 'Room 4 · Bed 2', pIdle: 'No requests', pIdleS: 'Ready',
+    pWait: 'waiting {s} s', pAck: 'answered in {s} s', come: 'On my way',
+    activity: 'Activity', logEmpty: 'Nothing yet', logSent: 'sent', logSaid: 'said out loud', logCame: 'answered in {s} s',
+    calMsg: 'Follow the dot with your eyes. Keep your head still.', calH: 'Follow the dots with your eyes',
+    calP1: 'Pink dots appear one at a time around the screen. Look at each one until it moves on.',
+    calP2: 'Keep your head still. It takes about 15 seconds.', calCount: 'Starts in {n}…', calGo: 'Start now',
+    calFail: 'Gaze could not see your eyes well enough. More light on your face, sit closer, and try again.',
+    oKick: 'Interactive demo', oH: 'Ask for what you need, with your eyes.',
+    oLede: 'Gaze lets someone who can only move their eyes ask for things at the bedside. Try it with your own eyes.',
+    oS1: 'Allow the camera. Sit at arm’s length with your face lit.',
+    oS2: 'Follow the dots with your eyes for about 15 seconds.',
+    oS3: 'Look at an object for 2 seconds, then at what you want.',
+    oS4: 'Blink twice for yes. The nurse’s pager lights up.',
+    oStart: 'Start with my eyes', oMouse: 'Use the mouse instead',
+    oMobile: 'On a phone or tablet? To try it with your eyes, open this page on a computer with a webcam. Here, choose “Use the mouse instead” and tap the tiles.',
+    oPriv: 'The camera image stays on this device. Face tracking runs in your browser.',
+    oNote: 'This computer has no scene camera, so the demo uses a photo of a real hospital room. Here the objects are marked by hand and the choices are written in advance. In Gaze, a second camera finds the objects (YOLOE) and Claude names them and writes the choices.',
+    oStarting: 'Starting the camera and face tracking…',
+    noCam: 'No camera access. Allow the camera in the address bar, or use the mouse instead.',
+    noTrack: 'Face tracking could not load in this browser. Use the mouse instead, or try Chrome.',
+    photoAlt: 'A hospital room with two beds, windows, armchairs and a nightstand',
+  },
+};
+const t = (k, v = {}) => (T[LANG][k] ?? k).replace(/\{(\w+)\}/g, (_, n) => v[n]);
+const L = (o) => o[LANG];
+const ic = (n) => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+
+// Objects in the room photo: box = [left, top, width, height] in % of the photo (1600 x 1200).
+// Each choice: [label, what Gaze says out loud].
 const OBJECTS = [
-  {id:'fonster', lbl:'FÖNSTER', menu:'Vad vill du med fönstret?', box:[2,1,22,28], opts:[['Dra för gardinen','Kan du dra för gardinen?'],['Öppna fönstret','Kan du öppna fönstret lite?'],['Titta ut','Kan du dra upp gardinen så jag kan se ut?']]},
-  {id:'lampa', lbl:'LAMPA', menu:'Vad vill du med lampan?', box:[25,12,11,14], opts:[['Tänd','Kan du tända lampan?'],['Släck','Kan du släcka lampan?'],['Dämpa','Kan du dämpa ljuset lite?']]},
-  {id:'fatolj', lbl:'FÅTÖLJ', menu:'Vad vill du med fåtöljen?', box:[1,31,19,28], opts:[['Sitta i fåtöljen','Kan du hjälpa mig upp i fåtöljen?'],['Gå en sväng','Jag vill gå en sväng. Kan du hjälpa mig?'],['Besök','Kan min familj få komma och sitta här?']]},
-  {id:'sang', lbl:'SÄNGEN', menu:'Vad vill du med sängen?', box:[31,36,43,26], opts:[['Höj huvudet','Kan du höja huvudändan?'],['Sänk huvudet','Kan du sänka huvudändan?'],['Vänd mig','Kan du hjälpa mig att vända mig?']]},
-  {id:'andning', lbl:'ANDNING', menu:'Syrgasen på väggen: vad behöver du?', box:[68,13,17,17], opts:[['Svårt att andas','Jag har svårt att andas.'],['Suga slem','Kan du suga slem?'],['Något piper','Något piper. Kan du titta?']]},
-  {id:'bordet', lbl:'BORDET', menu:'Nattduksbordet: vad vill du ha?', box:[75,33,20,34], opts:[['Vatten','Jag är törstig. Kan jag få vatten?'],['Telefonen','Kan jag få min telefon?'],['Glasögonen','Kan jag få mina glasögon?']]},
-  {id:'ont', ico:'🤕', lbl:'ONT', sub:'fast ruta, ingen AI', menu:'Hur ont har du?', opts:[['Lite ont','Jag har lite ont.'],['Mycket ont','Jag har mycket ont.'],['Värsta','Jag har värsta tänkbara smärta.']]},
-  {id:'personal', ico:'🧑‍⚕️', lbl:'PERSONAL', sub:'be någon komma', direct:['Kom hit','Kan någon komma hit?']},
+  {id:'fonster', box:[2,1,22,28], lbl:{sv:'Fönster', en:'Window'}, menu:{sv:'Vad vill du med fönstret?', en:'What about the window?'}, opts:[
+    {ic:'blinds', sv:['Dra för gardinen','Kan du dra för gardinen? Det är för ljust.'], en:['Close the curtains','Could you close the curtains? It is too bright.']},
+    {ic:'wind', sv:['Öppna fönstret','Kan du öppna fönstret lite? Det är kvavt.'], en:['Open the window','Could you open the window a little? It is stuffy.']},
+    {ic:'sun', sv:['Dra upp gardinen','Kan du dra upp gardinen så jag kan se ut?'], en:['Let the light in','Could you open the curtains so I can see outside?']}]},
+  {id:'lampa', box:[25,12,11,14], lbl:{sv:'Lampa', en:'Light'}, menu:{sv:'Vad vill du med lampan?', en:'What about the light?'}, opts:[
+    {ic:'lightbulb', sv:['Tänd lampan','Kan du tända lampan?'], en:['Light on','Could you turn the light on?']},
+    {ic:'moon', sv:['Släck, jag vill sova','Kan du släcka lampan? Jag vill sova.'], en:['Off, I want to sleep','Could you turn the light off? I want to sleep.']},
+    {ic:'sun-dim', sv:['Dämpa ljuset','Kan du dämpa ljuset lite?'], en:['Dim the light','Could you dim the light a little?']}]},
+  {id:'fatolj', box:[1,31,19,28], lbl:{sv:'Fåtölj', en:'Armchair'}, menu:{sv:'Vad vill du med fåtöljen?', en:'What about the armchair?'}, opts:[
+    {ic:'armchair', sv:['Sitta i fåtöljen','Kan du hjälpa mig upp i fåtöljen?'], en:['Sit in the chair','Could you help me into the chair?']},
+    {ic:'users', sv:['Besök av familjen','Kan min familj få komma och hälsa på?'], en:['A visit from family','Can my family come and visit?']},
+    {ic:'hand-heart', sv:['Sällskap en stund','Kan någon sitta hos mig en stund?'], en:['Some company','Could someone sit with me for a while?']}]},
+  {id:'sang', box:[31,36,43,26], lbl:{sv:'Sängen', en:'Bed'}, menu:{sv:'Vad vill du med sängen?', en:'What about the bed?'}, opts:[
+    {ic:'chevrons-up', sv:['Höj huvudändan','Kan du höja huvudändan lite?'], en:['Raise my head','Could you raise the head of the bed a little?']},
+    {ic:'rotate-cw', sv:['Vänd mig','Kan du hjälpa mig att vända mig? Jag ligger obekvämt.'], en:['Turn me','Could you help me turn? I am uncomfortable.']},
+    {ic:'snowflake', sv:['Jag fryser','Jag fryser. Kan jag få en filt till?'], en:['I am cold','I am cold. Could I have another blanket?']}]},
+  {id:'andning', box:[68,13,17,17], lbl:{sv:'Andning', en:'Breathing'}, menu:{sv:'Syrgasen på väggen: vad behöver du?', en:'The oxygen on the wall: what do you need?'}, opts:[
+    {ic:'lungs', sv:['Svårt att andas','Jag har svårt att andas.'], en:['Hard to breathe','I find it hard to breathe.']},
+    {ic:'droplets', sv:['Suga slem','Kan du suga slem?'], en:['Suction, please','Could you suction me, please?']},
+    {ic:'siren', sv:['Något piper','Något piper. Kan du titta?'], en:['An alarm is beeping','Something is beeping. Could you check?']}]},
+  {id:'bordet', box:[75,33,20,34], lbl:{sv:'Bordet', en:'Nightstand'}, menu:{sv:'Nattduksbordet: vad vill du ha?', en:'The nightstand: what would you like?'}, opts:[
+    {ic:'glass-water', sv:['Vatten','Jag är törstig. Kan jag få vatten?'], en:['Water','I am thirsty. Could I have some water?']},
+    {ic:'smartphone', sv:['Telefonen','Kan jag få min telefon?'], en:['My phone','Could I have my phone?']},
+    {ic:'glasses', sv:['Glasögonen','Kan jag få mina glasögon?'], en:['My glasses','Could I have my glasses?']}]},
+  {id:'ont', ic:'zap', lbl:{sv:'Ont', en:'Pain'}, sub:{sv:'Alltid här', en:'Always here'}, menu:{sv:'Hur ont har du?', en:'How much pain?'}, opts:[
+    {ic:'pain1', sv:['Lite ont','Jag har lite ont.'], en:['A little','I have a little pain.']},
+    {ic:'pain2', sv:['Mycket ont','Jag har mycket ont.'], en:['A lot','I have a lot of pain.']},
+    {ic:'pain3', sv:['Värsta','Jag har värsta tänkbara smärta.'], en:['The worst','I have the worst pain imaginable.']}]},
+  {id:'personal', ic:'bell-ring', lbl:{sv:'Personal', en:'Staff'}, sub:{sv:'Be någon komma', en:'Ask someone to come'},
+    direct:{ic:'bell-ring', sv:['Kom hit','Kan någon komma hit?'], en:['Come here','Could someone come here?']}},
 ];
-function cropHtml([x, y, w, h]) {
+function cropStyle([x, y, w, h]) {
   const size = `${(100 * 100 / w).toFixed(1)}% ${(100 * 100 / h).toFixed(1)}%`;
   const pos = `${(x / (100 - w) * 100).toFixed(1)}% ${(y / (100 - h) * 100).toFixed(1)}%`;
   const ar = (w * 1600) / (h * 1200);
-  return `<div class="crop" style="background-image:url(${PHOTO});background-size:${size};background-position:${pos};aspect-ratio:${ar.toFixed(3)}"></div>`;
+  return `background-image:url(${PHOTO});background-size:${size};background-position:${pos};aspect-ratio:${ar.toFixed(3)}`;
 }
 function layoutScene() {
   const host = $('host'), wrap = $('wrap');
@@ -146,6 +470,7 @@ function layoutScene() {
   wrap.style.width = `${w}px`; wrap.style.height = `${h}px`;
 }
 addEventListener('resize', layoutScene);
+new ResizeObserver(() => layoutScene()).observe(document.getElementById('grid'));
 const DWELL_OBJ = 1800, DWELL_OPT = 1400, ASK_MS = 7000, ESCALATE_MS = 15000;
 
 let mode = 'start';           // start | calib | drift | browse | choose | confirm | sent
@@ -156,32 +481,50 @@ let gx = innerWidth / 2, gy = innerHeight / 2;
 let model = null, offset = [0, 0];
 let calTarget = null, samples = [], driftPts = null;
 let askTimer = null, askStart = 0, sentAt = 0, escTimer = null, waitTimer = null, autoTimer = null;
+let statusKey = 'camOff', statusOk = false;
 const AUTO_COME_MS = 2000;
 
 // ---------- screens ----------
-function tileHtml(attrs, ico, lbl, sub, cls = '') {
-  return `<div class="tile ${cls}" ${attrs}><div class="ico">${ico}</div><div class="lbl">${lbl}</div>${sub ? `<div class="sub">${sub}</div>` : ''}<div class="bar"></div></div>`;
+function choiceHtml(attrs, icon, lbl, say, cls = '') {
+  return `<div class="tile ${cls}" ${attrs}><div class="disc">${ic(icon)}</div><div class="lbl">${lbl}</div>${say ? `<div class="say">${ic('volume-2')}${say}</div>` : ''}<div class="bar"></div></div>`;
+}
+function fixedHtml(o) {
+  return `<div class="tile" data-id="${o.id}"><div class="disc">${ic(o.ic)}</div><div class="lbl">${L(o.lbl)}</div><div class="sub">${L(o.sub)}</div><div class="bar"></div></div>`;
+}
+function spotsHtml(cls, hot) {
+  return OBJECTS.filter(o => o.box).map(o => {
+    const [x, y, w, h] = o.box;
+    return `<div class="${cls}${o.id === hot ? ' hot' : ''}${x + w >= 90 ? ' r' : ''}" data-id="${o.id}" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%"><span class="chip">${L(o.lbl)}</span>${cls.includes('tile') ? '<div class="bar"></div>' : ''}</div>`;
+  }).join('');
+}
+function setCtx(o) {
+  const c = $('ctx');
+  c.className = ''; c.removeAttribute('style'); c.innerHTML = '';
+  if (!o) return;
+  if (o.box) { c.style.cssText = `${cropStyle(o.box)};display:block`; }
+  else { c.className = 'cdisc'; c.innerHTML = ic(o.ic); c.style.display = 'flex'; }
 }
 function renderBrowse() {
   mode = 'browse'; cur = null; curOpt = null;
   $('grid').className = 'scene';
-  const spots = OBJECTS.filter(o => o.box).map(o => {
-    const [x, y, w, h] = o.box;
-    return `<div class="tile spot" data-id="${o.id}" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%"><span class="chip">${o.lbl}</span><div class="bar"></div></div>`;
-  }).join('');
-  const fixed = OBJECTS.filter(o => !o.box).map(o => tileHtml(`data-id="${o.id}"`, o.ico, o.lbl, o.sub)).join('');
-  $('grid').innerHTML = `<div id="host"><div id="wrap"><img src="${PHOTO}" alt="Ett sjukhusrum med två sängar, fönster, fåtöljer och ett nattduksbord">${spots}<div class="credit">Foto: Wikimedia Commons, public domain</div></div></div><div id="fixed">${fixed}</div>`;
+  const fixed = OBJECTS.filter(o => !o.box).map(fixedHtml).join('');
+  $('grid').innerHTML = `<div id="host"><div id="wrap"><img src="${PHOTO}" alt="${t('photoAlt')}">${spotsHtml('tile spot', null)}</div></div><div id="fixed">${fixed}</div>`;
   layoutScene(); requestAnimationFrame(layoutScene);
-  $('prompt').textContent = 'Titta på det du vill ha i 2 sekunder';
+  setCtx(null);
+  $('prompt').textContent = t('browse');
   resetHot(700);
 }
 function renderChoices(o) {
   mode = 'choose'; cur = o;
   $('grid').className = 'g2';
-  const ico = o.box ? cropHtml(o.box) : o.ico;
-  $('grid').innerHTML = o.opts.map((p, i) => tileHtml(`data-opt="${i}"`, ico, p[0], '')).join('') + tileHtml('data-back="1"', '↩︎', 'Tillbaka', '', 'back');
-  $('prompt').textContent = o.menu || `Vad vill du med ${o.lbl.toLowerCase()}?`;
+  $('grid').innerHTML = o.opts.map((p, i) => { const [lbl, say] = L(p); return choiceHtml(`data-opt="${i}"`, p.ic, lbl, say); }).join('')
+    + choiceHtml('data-back="1"', 'arrow-left', t('back'), '', 'back');
+  setCtx(o);
+  $('prompt').textContent = L(o.menu);
   resetHot(700);
+}
+function renderHero() {
+  $('hero').innerHTML = `<img src="${PHOTO}" alt="${t('photoAlt')}">${spotsHtml('spot', 'bordet')}<span class="ring" style="left:85%;top:52%"></span>`;
 }
 function resetHot(lockMs) {
   if (hotEl) hotEl.classList.remove('hot');
@@ -201,16 +544,18 @@ function activate(el) {
 }
 function confirmAsk(o, opt) {
   mode = 'confirm'; cur = o; curOpt = opt; resetHot();
-  $('askQ').textContent = `${opt[0]}?`;
-  $('askP').textContent = useMouse ? 'Klicka Ja, eller blinka två gånger' : 'Blinka två gånger för ja';
+  const [lbl] = L(opt);
+  $('askIc').innerHTML = ic(opt.ic || o.ic);
+  $('askQ').textContent = `${lbl}?`;
+  $('askP').textContent = useMouse ? t('askMouse') : t('askEyes');
   $('ask').style.display = 'block';
-  speak(`${opt[0]}? Blinka två gånger för ja.`);
+  speak(t('askSpeak', { q: lbl }));
   askStart = performance.now();
   clearInterval(askTimer);
   askTimer = setInterval(() => {
     const left = 1 - (performance.now() - askStart) / ASK_MS;
     $('askT').style.width = `${Math.max(0, left) * 100}%`;
-    if (left <= 0) { clearInterval(askTimer); $('ask').style.display = 'none'; banner('Okej, inte nu.'); renderBrowse(); }
+    if (left <= 0) { clearInterval(askTimer); $('ask').style.display = 'none'; banner(t('notNow')); renderBrowse(); }
   }, 50);
 }
 function yes() {
@@ -220,19 +565,20 @@ function yes() {
 }
 function send(o, opt) {
   mode = 'sent'; sentAt = performance.now();
-  const word = opt[0].toUpperCase();
-  $('pager').className = 'on'; $('pW').textContent = `VILL HA: ${word}`; $('bCome').disabled = false; $('bCome').style.display = '';
+  const [lbl, say] = L(opt);
+  $('pager').className = 'on'; $('pW').textContent = lbl; $('pS').textContent = t('pWait', { s: 0 });
+  $('bCome').disabled = false; $('bCome').style.display = '';
   tones([880, 660, 880]);
-  banner('Skickat till personalen. Väntar på svar…');
-  log(`${clock()} ${word}: skickat`);
+  banner(t('sent'));
+  log(lbl, t('logSent'));
   clearInterval(waitTimer);
-  waitTimer = setInterval(() => { $('pS').textContent = `väntar ${Math.round((performance.now() - sentAt) / 1000)} s`; }, 250);
+  waitTimer = setInterval(() => { $('pS').textContent = t('pWait', { s: Math.round((performance.now() - sentAt) / 1000) }); }, 250);
   clearTimeout(escTimer);
   escTimer = setTimeout(() => {
     if (mode !== 'sent') return;
-    banner(`Ingen svarade på ${ESCALATE_MS / 1000} s. Gaze säger det högt.`);
-    speak(opt[1]);
-    log(`${clock()} ${word}: sagt högt`);
+    banner(t('escalated', { s: ESCALATE_MS / 1000 }));
+    speak(say);
+    log(lbl, t('logSaid'));
   }, ESCALATE_MS);
   clearTimeout(autoTimer);
   autoTimer = setTimeout(come, AUTO_COME_MS);   // demo: the simulated pager answers automatically
@@ -242,29 +588,55 @@ function come() {
   mode = 'acked';
   clearTimeout(escTimer); clearTimeout(autoTimer); clearInterval(waitTimer);
   const rt = Math.round((performance.now() - sentAt) / 1000);
-  $('pager').className = 'ok'; $('pS').textContent = `svar efter ${rt} s`; $('bCome').disabled = true;
+  const [lbl] = L(curOpt);
+  $('pager').className = 'ok'; $('pS').textContent = t('pAck', { s: rt }); $('bCome').disabled = true;
   tones([523, 659, 784]);
-  speak('Hjälp kommer.');
-  banner(`Hjälp kommer, svar efter ${rt} s`);
-  log(`${clock()} ${curOpt[0].toUpperCase()}: kommer efter ${rt} s`);
-  setTimeout(() => { $('bCome').style.display = 'none'; $('pager').className = ''; $('pW').textContent = 'Inget'; $('pS').textContent = 'Väntar på förfrågan'; }, 2000);
+  speak(t('comingSpeak'));
+  banner(t('coming', { s: rt }));
+  log(lbl, t('logCame', { s: rt }));
+  setTimeout(() => { $('bCome').style.display = 'none'; pagerIdle(); }, 2000);
   setTimeout(() => { banner(''); renderBrowse(); }, 3500);
 }
-function banner(t) { $('banner').textContent = t; }
-function log(t) { $('log').insertAdjacentHTML('afterbegin', `<div>${t}</div>`); }
+function pagerIdle() { $('pager').className = ''; $('pW').textContent = t('pIdle'); $('pS').textContent = t('pIdleS'); }
+function banner(text) { $('banner').textContent = text; }
+function log(lbl, what) {
+  const el = $('log');
+  el.querySelector('.empty')?.remove();
+  el.insertAdjacentHTML('afterbegin', `<div><time>${clock()}</time><span><b>${lbl}</b> ${what}</span></div>`);
+}
 function clock() { return new Date().toTimeString().slice(0, 5); }
+function setStatus(key, ok) {
+  if (key === statusKey && ok === statusOk && $('status').textContent) return;
+  statusKey = key; statusOk = ok;
+  $('status').textContent = t(key); $('status').className = ok ? 'ok' : '';
+}
+function applyLang() {
+  document.documentElement.lang = LANG;
+  document.querySelectorAll('[data-t]').forEach(el => { el.textContent = t(el.dataset.t); });
+  document.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.lang === LANG));
+  $('pLoc').textContent = t('loc');
+  const k = statusKey; statusKey = ''; setStatus(k || 'camOff', statusOk);
+  if ($('pager').className === '') pagerIdle();
+  const empty = $('log').querySelector('.empty');
+  if (empty) empty.textContent = t('logEmpty');
+  else if (!$('log').children.length) $('log').innerHTML = `<div class="empty">${t('logEmpty')}</div>`;
+  renderHero();
+  if (mode === 'start') { renderBrowse(); mode = 'start'; }
+  else if (mode === 'browse') renderBrowse();
+  else if (mode === 'choose' && cur) renderChoices(cur);
+}
 
 // ---------- sound and voice ----------
 let actx = null;
 function tones(seq) {
   try {
     actx = actx || new AudioContext();
-    let t = actx.currentTime;
+    let t0 = actx.currentTime;
     for (const f of seq) {
       const o = actx.createOscillator(), g = actx.createGain();
       o.frequency.value = f; o.connect(g); g.connect(actx.destination);
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.2, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.17);
-      o.start(t); o.stop(t + 0.19); t += 0.2;
+      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.2, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.17);
+      o.start(t0); o.stop(t0 + 0.19); t0 += 0.2;
     }
   } catch {}
 }
@@ -272,8 +644,8 @@ function speak(text) {
   try {
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'sv-SE'; u.rate = 0.95;
-    const v = speechSynthesis.getVoices().find(v => (v.lang || '').toLowerCase().startsWith('sv'));
+    u.lang = LANG === 'sv' ? 'sv-SE' : 'en-GB'; u.rate = 0.95;
+    const v = speechSynthesis.getVoices().find(v => (v.lang || '').toLowerCase().startsWith(LANG));
     if (v) u.voice = v;
     speechSynthesis.speak(u);
   } catch {}
@@ -367,7 +739,7 @@ function calIntro() {
   return new Promise((resolve) => {
     const box = $('calBox');
     let n = 5, iv = null;
-    const show = () => { $('calCount').textContent = `Starts in ${n}…`; };
+    const show = () => { $('calCount').textContent = t('calCount', { n }); };
     const done = () => { clearInterval(iv); box.style.display = 'none'; $('bCalGo').onclick = null; resolve(); };
     box.style.display = 'flex'; show();
     iv = setInterval(() => { n--; if (n <= 0) done(); else show(); }, 1000);
@@ -379,6 +751,7 @@ async function calibrate() {
   clearInterval(askTimer); $('ask').style.display = 'none';
   mode = 'calib'; resetHot(); samples = []; offset = [0, 0];
   $('overlay').style.display = 'none'; $('dot').style.display = 'none';
+  $('calScrim').style.display = 'block';
   await calIntro();
   const dot = $('calDot'); dot.style.display = 'block'; $('calMsg').style.display = 'block';
   for (const [px, py] of CAL) {
@@ -386,20 +759,21 @@ async function calibrate() {
     await sleep(650); dot.classList.add('go');
     calTarget = [px, py]; await sleep(1000); calTarget = null;
   }
-  dot.style.display = 'none'; $('calMsg').style.display = 'none';
+  dot.style.display = 'none'; $('calMsg').style.display = 'none'; $('calScrim').style.display = 'none';
   const pts = new Set(samples.map(s => s.t.join()));
   if (samples.length < 60 || pts.size < 8) {
     model = null;
-    $('overlay').style.display = 'flex';
-    $('oMsg').textContent = 'Could not see your eyes well enough. More light on your face, sit closer, and try again.';
+    $('overlay').style.display = 'grid';
+    $('oMsg').textContent = t('calFail');
     mode = 'start'; return;
   }
   model = fit(samples);
   let err = 0;
   for (const s of samples) { const [x, y] = predict(s.f); err += Math.hypot(x / innerWidth - s.t[0], y / innerHeight - s.t[1]); }
   err /= samples.length;
-  banner(`Kalibrerad (fel ungefär ${Math.round(err * 100)}% av skärmen). Tryck D för att justera om pricken ligger fel.`);
-  setTimeout(() => { if ($('banner').textContent.startsWith('Kalibrerad')) banner(''); }, 6000);
+  const msg = t('calibrated', { e: Math.round(err * 100) });
+  banner(msg);
+  setTimeout(() => { if ($('banner').textContent === msg) banner(''); }, 6000);
   renderBrowse();
 }
 async function drift() {
@@ -412,7 +786,7 @@ async function drift() {
   if (P.length > 5) {
     const mx = P.reduce((a, p) => a + p[0], 0) / P.length, my = P.reduce((a, p) => a + p[1], 0) / P.length;
     offset = [offset[0] + (innerWidth / 2 - mx) / innerWidth, offset[1] + (innerHeight / 2 - my) / innerHeight];
-    banner('Justerad.'); setTimeout(() => banner(''), 2000);
+    banner(t('adjusted')); setTimeout(() => banner(''), 2000);
   }
   mode = prev === 'drift' ? 'browse' : prev;
   if (mode === 'browse' || mode === 'choose') resetHot(400);
@@ -425,7 +799,7 @@ function onBlink(score, now) {
   else if (blinkOn && score < 0.25) {
     blinkOn = false;
     if (now - blinkStart < 600) {
-      blinks = blinks.filter(t => now - t < 1300); blinks.push(now);
+      blinks = blinks.filter(b => now - b < 1300); blinks.push(now);
       if (blinks.length >= 2) { blinks = []; yes(); }
     }
   }
@@ -434,12 +808,12 @@ function onBlink(score, now) {
 // ---------- camera loop ----------
 let landmarker = null, video = $('cam'), lastVT = -1;
 async function startEyes() {
-  $('oMsg').textContent = 'Starting camera and face tracking…';
+  $('oMsg').textContent = t('oStarting');
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 960 }, height: { ideal: 720 } }, audio: false });
-    video.srcObject = stream; await video.play();
+    video.srcObject = stream; await video.play(); $('camwrap').classList.add('live');
   } catch (e) {
-    $('oMsg').textContent = 'No camera access. Allow the camera in the address bar, or use the mouse instead.'; return;
+    $('oMsg').textContent = t('noCam'); return;
   }
   try {
     const { FaceLandmarker, FilesetResolver } = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
@@ -448,8 +822,9 @@ async function startEyes() {
     try { landmarker = await FaceLandmarker.createFromOptions(files, opts('GPU')); }
     catch { landmarker = await FaceLandmarker.createFromOptions(files, opts('CPU')); }
   } catch (e) {
-    $('oMsg').textContent = 'Face tracking could not load on this browser. Use the mouse instead, or try Chrome.'; return;
+    $('oMsg').textContent = t('noTrack'); return;
   }
+  $('oMsg').textContent = '';
   requestAnimationFrame(loop);
   speak(' ');
   calibrate();
@@ -462,7 +837,7 @@ function loop() {
     try { res = landmarker.detectForVideo(video, now); } catch {}
     if (res && res.faceLandmarks && res.faceLandmarks.length && res.faceBlendshapes && res.faceBlendshapes.length) {
       const { f, blink } = features(res.faceLandmarks[0], res.faceBlendshapes[0].categories);
-      $('status').textContent = 'Ansikte: syns';
+      setStatus('faceOk', true);
       onBlink(blink, now);
       if (mode === 'calib') { if (calTarget && blink < 0.35) samples.push({ f, t: calTarget }); }
       else if (model && blink < 0.35) {
@@ -473,7 +848,7 @@ function loop() {
         tick(gx, gy, now);
       }
     } else {
-      $('status').textContent = 'Ansikte: syns inte. Mer ljus, sitt närmare.';
+      setStatus('faceNo', false);
     }
   }
   requestAnimationFrame(loop);
@@ -482,11 +857,13 @@ function loop() {
 // ---------- mouse mode ----------
 function startMouse() {
   useMouse = true; $('overlay').style.display = 'none';
-  $('status').textContent = 'Musläge: musen är blicken, vila på en ruta';
+  setStatus('mouseMode', false);
   $('bCal').disabled = true; $('bDrift').disabled = true;
   renderBrowse();
 }
 addEventListener('pointermove', (e) => { if (useMouse) { gx = e.clientX; gy = e.clientY; } });
+// A lifted finger is no longer looking anywhere: without this, the next screen dwells on the spot of the last tap.
+for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, (e) => { if (!model && e.pointerType === 'touch') { gx = gy = -9999; } });
 setInterval(() => { if (useMouse) tick(gx, gy, performance.now()); }, 33);
 $('grid').addEventListener('click', (e) => {
   if (!useMouse) return;
@@ -502,6 +879,7 @@ $('bCome').onclick = come;
 $('bCal').onclick = () => calibrate();
 $('bDrift').onclick = () => drift();
 $('bDot').onclick = () => { showDot = !showDot; if (!showDot) $('dot').style.display = 'none'; };
+document.querySelectorAll('.seg button').forEach(b => { b.onclick = () => { if (LANG !== b.dataset.lang) { LANG = b.dataset.lang; applyLang(); } }; });
 addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
   if (k === 'c') calibrate();
@@ -511,7 +889,7 @@ addEventListener('keydown', (e) => {
   else if (k === 'k') come();
 });
 speechSynthesis && speechSynthesis.getVoices();
-renderBrowse(); mode = 'start';
+applyLang();
 </script>
 </body>
 </html>
