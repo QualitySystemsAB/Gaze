@@ -13,6 +13,7 @@ import threading
 import time
 from pathlib import Path
 
+import cv2
 import numpy as np
 
 from .gaze import Camera
@@ -27,6 +28,8 @@ SKIP_NAMES = ("marker", "pen", "pencil", "hand", "wall", "table", "cable", "lapt
 KEEP_S = 0.7          # keep a box this long after the detector last saw it (stops flicker)
 REMEMBER_S = 30.0     # a name survives this long, so an object that blinks out keeps its name
 NAME_AFTER_S = 0.4    # ask Claude once an object has been steady this long
+SAME_LOOK = 0.75      # colour match needed to keep a name (same object 0.94+, Red Bull vs chips bag 0.55)
+RECHECK_S = 1.5       # how often a named box is checked against the look it had when it was named
 
 
 def _iou(a, b) -> float:
@@ -34,6 +37,24 @@ def _iou(a, b) -> float:
     inter = max(0.0, x1 - x0) * max(0.0, y1 - y0)
     ua = (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter
     return inter / ua if ua > 0 else 0.0
+
+
+def _look(frame: np.ndarray, box) -> np.ndarray | None:
+    """Colour fingerprint of what is inside a box (hue and saturation), to tell a Red Bull can from a Ramlösa can."""
+    h, w = frame.shape[:2]
+    x0, y0, x1, y1 = box
+    c = frame[int(max(0, y0) * h):int(min(1, y1) * h), int(max(0, x0) * w):int(min(1, x1) * w)]
+    if c.size == 0:
+        return None
+    s = 64 / max(c.shape[:2])
+    if s < 1:
+        c = cv2.resize(c, (max(1, int(c.shape[1] * s)), max(1, int(c.shape[0] * s))))
+    hist = cv2.calcHist([cv2.cvtColor(c, cv2.COLOR_BGR2HSV)], [0, 1], None, [30, 32], [0, 180, 0, 256])
+    return cv2.normalize(hist, hist).flatten()
+
+
+def _same_look(a: np.ndarray | None, b: np.ndarray | None) -> bool:
+    return a is not None and b is not None and cv2.compareHist(a, b, cv2.HISTCMP_CORREL) >= SAME_LOOK
 
 
 def _centre(b):
@@ -97,7 +118,7 @@ class SceneCam:
         self.camera.close()
 
     # ---- tracking ----
-    def _match(self, cls: str, box, conf: float, now: float, used: set) -> None:
+    def _match(self, cls: str, box, conf: float, now: float, used: set, frame: np.ndarray) -> None:
         best, best_iou = None, 0.3
         for t in self._tracks:
             if t["id"] in used:
@@ -111,11 +132,16 @@ class SceneCam:
             used.add(best["id"])
             return
         t = {"id": self._next_id, "cls": cls, "box": box, "conf": conf, "first": now, "seen": now,
-             "name": None, "asked": False}
+             "name": None, "asked": False, "look": None, "gen": 0, "checked": now}
         self._next_id += 1
-        for g in self._gone:      # same place and size, recently lost: it is the same object
+        look = None
+        for g in self._gone:      # same place, size and colours, recently lost: it is the same object
             if g["name"] is not None and _iou(g["box"], box) > 0.4:
-                t["name"], t["asked"] = g["name"], True
+                if look is None:
+                    look = _look(frame, box)
+                if not _same_look(g.get("look"), look):
+                    continue      # something else was put there: name it fresh
+                t["name"], t["asked"], t["look"] = g["name"], True, g["look"]
                 self._gone.remove(g)
                 break
         self._tracks.append(t)
@@ -129,9 +155,13 @@ class SceneCam:
         if crop.size == 0:
             return
         t["asked"] = True
+        t["look"] = _look(frame, t["box"])
+        t["gen"] += 1
 
-        def done(name, t=t):
+        def done(name, t=t, gen=t["gen"]):
             with self._lock:
+                if t["gen"] != gen:
+                    return            # the box was re-asked since: this answer is about an older crop
                 t["name"] = name if name is not None else t["cls"]
             if name:
                 print(f"[scene] {t['cls']} -> {name}")
@@ -163,11 +193,18 @@ class SceneCam:
             with self._lock:
                 used: set = set()
                 for c, cls, box in sorted(dets, reverse=True):
-                    self._match(cls, box, c, now, used)
+                    self._match(cls, box, c, now, used, frame)
                 lost = [t for t in self._tracks if now - t["seen"] > KEEP_S]
                 self._tracks = [t for t in self._tracks if now - t["seen"] <= KEEP_S]
                 self._gone = [g for g in self._gone + lost if now - g["seen"] <= REMEMBER_S]
                 for t in self._tracks:
+                    if (t["name"] is not None and t["look"] is not None and now - t["checked"] >= RECHECK_S
+                            and t["seen"] == now):
+                        t["checked"] = now
+                        if not _same_look(t["look"], _look(frame, t["box"])):
+                            # the box slid onto another object (camera moved, things swapped): name it again
+                            print(f"[scene] {t['name']} no longer looks the same, naming again")
+                            t["name"], t["asked"], t["first"], t["gen"] = None, False, now, t["gen"] + 1
                     if self.namer is not None and not t["asked"] and now - t["first"] >= NAME_AFTER_S:
                         self._ask_name(t, frame)
                 out = []

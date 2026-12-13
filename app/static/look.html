@@ -21,6 +21,11 @@
   #banner.ok { border-color: #3ddc84; display: block; }
   #banner.info { border-color: #4ea1ff; display: block; }
   #bar { position: fixed; left: 14px; top: 12px; font-size: 14px; background: rgba(0,0,0,.55); padding: 6px 12px; border-radius: 10px; opacity: .8; }
+  #tod { position: fixed; left: 50%; top: 12px; transform: translateX(-50%); display: flex; gap: 6px; padding: 5px; border-radius: 14px;
+         background: rgba(0,0,0,.55); font-size: 16px; font-weight: 700; }
+  #tod button { font: inherit; color: #fff; background: transparent; border: 0; padding: 6px 14px; border-radius: 10px; cursor: pointer; opacity: .7; }
+  #tod button.on { background: #4ea1ff; opacity: 1; }
+  #tod button.auto.on { background: rgba(255,255,255,.25); }
   #help { position: fixed; left: 14px; bottom: 12px; font-size: 13px; background: rgba(0,0,0,.55); padding: 6px 12px; border-radius: 10px; opacity: .7; }
 </style>
 </head>
@@ -31,7 +36,8 @@
 <div id="pain">ONT</div>
 <div id="banner"></div>
 <div id="bar"></div>
-<div id="help">F helskärm · C kalibrera · D driftfix · G blickpunkt · P paus</div>
+<div id="tod"></div>
+<div id="help">F helskärm · C kalibrera · D driftfix · G blickpunkt · P paus · 1 till 4 tid på dygnet · 0 klockan</div>
 <script>
 const cv = document.getElementById('ov'), ctx = cv.getContext('2d');
 const banner = document.getElementById('banner'), bar = document.getElementById('bar'), tile = document.getElementById('tile');
@@ -49,7 +55,34 @@ addEventListener('keydown', (e) => {
   if (k === 'd') post('/api/drift');
   if (k === 'p') post('/api/pause');
   if (k === 'g') showDot = !showDot;
+  const tods = ['auto', 'morgon', 'dag', 'kvall', 'natt'];
+  if (k >= '0' && k <= '4') post('/api/time?tod=' + tods[+k]);
 });
+
+// time of day: the same object gives different choices in the morning and in the evening
+const todEl = document.getElementById('tod');
+let todSig = '';
+function renderTod(s) {
+  const t = s.time_of_day;
+  todEl.style.display = t && !s.calibrating && !(s.screen && s.screen.calib_dot) ? 'flex' : 'none';
+  if (!t) return;
+  const sig = `${t.key}|${t.auto}`;
+  if (sig === todSig) return;
+  todSig = sig;
+  todEl.innerHTML = '';
+  for (const c of t.choices) {
+    const b = document.createElement('button');
+    b.textContent = c.label;
+    b.className = !t.auto && c.key === t.key ? 'on' : '';
+    b.onclick = () => post('/api/time?tod=' + c.key);
+    todEl.appendChild(b);
+  }
+  const a = document.createElement('button');
+  a.textContent = t.auto ? `Klockan: ${t.label}` : 'Klockan';
+  a.className = 'auto' + (t.auto ? ' on' : '');
+  a.onclick = () => post('/api/time?tod=auto');
+  todEl.appendChild(a);
+}
 
 function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
 
@@ -151,6 +184,7 @@ requestAnimationFrame(draw);
 
 function render(s) {
   S = s;
+  renderTod(s);
   if (!s.screen) return;
   const iv = s.intent, sc = s.screen;
   const det = Object.fromEntries(sc.detections.map(o => [o.label, o]));

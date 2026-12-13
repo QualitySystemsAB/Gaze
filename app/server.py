@@ -106,6 +106,17 @@ def create_app(blick) -> FastAPI:
             return JSONResponse({"ok": False, "error": "unknown target"}, status_code=400)
         return bg(blick.test_request, target)
 
+    @app.post("/api/time")
+    def api_time(tod: str = "auto"):
+        """Demo: pick the time of day (morgon, dag, kvall, natt) or auto (the clock). Screen mode only."""
+        if not hasattr(blick, "set_time_of_day"):
+            return JSONResponse({"ok": False, "error": "screen mode only"}, status_code=400)
+        try:
+            blick.set_time_of_day(None if tod == "auto" else tod)
+        except ValueError as e:
+            return JSONResponse({"ok": False, "error": str(e)}, status_code=400)
+        return {"ok": True, "tod": blick.phrases.tod}
+
     @app.post("/api/test-menu")
     def api_test_menu(target: str):
         """Rehearsal: open the choice menu for an object without gaze (screen mode)."""

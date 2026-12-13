@@ -21,7 +21,7 @@ from . import voice
 from .calib import record
 from .intent import NONE, BlinkDetector, Rules
 from .main import CONFIRM_TAIL, ROOT, Blick
-from .phrases import Phrases
+from .phrases import TIMES, Phrases
 from .scenecam import SceneCam
 from .screengaze import DOTS, FIRST_SETTLE_S, RECORD_S, SETTLE_S, ScreenGaze
 
@@ -110,26 +110,33 @@ class ScreenBlick(Blick):
 
     def _prefetch(self) -> None:
         """Ask Claude about every object as soon as YOLO sees it, and render its voice lines."""
-        done: set[str] = set()
+        done: set[tuple] = set()
         try:
             p = PAIN_PHRASE
             voice.pregenerate([p["menu_sv"]] + [x for o in p["options"] for x in (o["label_sv"] + "? Blinka två gånger.", o["request_sv"])])
         except Exception as e:
             print(f"[voice] {e!r}")
         while True:
-            for d in list(self.scene.detections):
-                p = self.phrases.get(d["label"])
-                key = (d["label"], p["source"])
-                if key not in done:
-                    done.add(key)
-                    try:
-                        lines = [p["question_sv"] + CONFIRM_TAIL, p["request_sv"], p.get("menu_sv", "")]
-                        for o in p.get("options", []):
-                            lines += [o["label_sv"] + "? Blinka två gånger.", o["request_sv"]]
-                        voice.pregenerate([x for x in lines if x])
-                    except Exception as e:
-                        print(f"[voice] {e!r}")
+            for tod in dict.fromkeys([self.phrases.tod, *TIMES]):      # the time of day in use first
+                for d in list(self.scene.detections):
+                    p = self.phrases.get(d["label"], tod)
+                    key = (d["label"], tod, p["source"], p.get("tod"))
+                    if key not in done:
+                        done.add(key)
+                        try:
+                            lines = [p["question_sv"] + CONFIRM_TAIL, p["request_sv"], p.get("menu_sv", "")]
+                            for o in p.get("options", []):
+                                lines += [o["label_sv"] + "? Blinka två gånger.", o["request_sv"]]
+                            voice.pregenerate([x for x in lines if x])
+                        except Exception as e:
+                            print(f"[voice] {e!r}")
             time.sleep(0.5)
+
+    def set_time_of_day(self, tod: str | None) -> None:
+        """Demo: pick morning, day, evening or night (None = the clock). The choices for each object follow."""
+        self.phrases.set_tod(tod)
+        t = self.phrases.tod
+        self.note("time", f"Tid på dygnet: {TIMES[t][0]}" + (" (klockan)" if tod is None else ""))
 
     # ---- choice menu ----
     def handle(self, e: dict) -> None:
@@ -305,6 +312,9 @@ class ScreenBlick(Blick):
         snap["calibrated"] = self.sgaze is not None
         snap["targets"] = [{"id": d["label"], "word": d["word"], "name_sv": d["label"], "position_hint": ""} for d in dets]
         snap["caregiver_id"] = CAREGIVER
+        tod = self.phrases.tod
+        snap["time_of_day"] = {"key": tod, "label": TIMES[tod][0], "auto": self.phrases.override is None,
+                               "choices": [{"key": k, "label": v[0]} for k, v in TIMES.items()]}
         snap["screen"] = {
             "gaze": None if self.gaze_pt is None else [round(self.gaze_pt[0], 3), round(self.gaze_pt[1], 3)],
             "target": self.gaze_target,
