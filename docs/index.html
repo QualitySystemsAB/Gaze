@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Blick demo dashboard</title>
-<meta name="claude:search" content="An interactive replay of Blick, an eye-gaze communication aid: a simulated screen view where a gaze dot settles on a glass of water, a question appears, a double blink confirms, and a caregiver pager lights up. Below it are test-run numbers, an event log and the per-person learning model. Looks like a product demo on a blue field with white sections.">
+<title>Gaze demo dashboard</title>
+<meta name="claude:search" content="An interactive replay of Gaze, an eye-gaze communication aid: a simulated screen view where a gaze dot settles on a glass of water, a question appears, a double blink confirms, and a caregiver pager lights up. Below it are test-run numbers, an event log and the per-person learning model. Looks like a product demo on a blue field with white sections.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
@@ -77,8 +77,8 @@ a{color:inherit}
 
 <section class="band top">
   <div class="in">
-    <h1>Blick</h1>
-    <p>A person who can only move their eyes asks for things by looking at them. Blick tells looking apart from asking, confirms with a double blink, then says the request at the bed or pages the caregiver.</p>
+    <h1>Gaze</h1>
+    <p>A person who can only move their eyes asks for things by looking at them. Gaze tells looking apart from asking, confirms with a double blink, then says the request at the bed or pages the caregiver.</p>
     <p class="note">A replay with demo data. The real system runs on a laptop with two cameras and two Atech boards.</p>
 
     <div class="demo">
@@ -116,7 +116,7 @@ a{color:inherit}
       <div class="side">
         <div class="dev">
           <h3>Bedside unit (Atech board A)</h3>
-          <div class="scr" id="scrA">BLICK</div>
+          <div class="scr" id="scrA">GAZE</div>
           <div class="leds" id="ledA"></div>
           <div class="meta" id="metaA">Distance sensor: nobody within 1 m</div>
           <div class="knob"></div>
@@ -137,7 +137,7 @@ a{color:inherit}
 <section class="band">
   <div class="in">
     <h2>It asks only when the eyes mean it</h2>
-    <p>Looking around must not trigger anything (the "Midas touch" problem of gaze interfaces). Blick asks on one of three deliberate signals, and acts only after a double blink.</p>
+    <p>Looking around must not trigger anything (the "Midas touch" problem of gaze interfaces). Gaze asks on one of three deliberate signals, and acts only after a double blink.</p>
     <div class="rules">
       <div><h3>Dwell</h3><p>2 seconds on one object.</p></div>
       <div><h3>Returns</h3><p>Back to the same object 3 times within 6 seconds.</p></div>
@@ -177,7 +177,7 @@ a{color:inherit}
         <li>Face tracking (MediaPipe) and object detection (YOLOE) run on the laptop. The face video is never sent or stored.</li>
         <li>Claude gets a small crop of each object, once, to read what it is ("Red Bull can"), then writes the Swedish word, question and request.</li>
         <li>The pager, the screens and the log show words, never images.</li>
-        <li>A long press on the bedside button pauses Blick. It is a communication aid, not a medical alarm, and does not replace the call bell.</li>
+        <li>A long press on the bedside button pauses Gaze. It is a communication aid, not a medical alarm, and does not replace the call bell.</li>
       </ul>
     </div>
     <div>
@@ -226,7 +226,7 @@ const SC = {
       [5.0, {blinks:1}],
       [5.5, {blinks:2, banner:['ok','Ja','dubbelblink'], log:'Yes: double blink', step:2}],
       [6.0, {ask:null, banner:['ok','Sagt högt vid sängen','"Jag är törstig. Kan jag få vatten?"'], a:['SPEAK','VATTEN'], log:'Someone at the bed: said out loud', step:3}],
-      [10.0, {banner:null, a:['IDLE','BLICK']}],
+      [10.0, {banner:null, a:['IDLE','GAZE']}],
     ]},
   look: {len: 13, gaze: [[0,.5,.42],[.5,.25,.5],[.9,.27,.6],[1.2,.5,.72],[1.6,.55,.7],[2,.8,.72],[2.3,.7,.3],[3,.6,.2],[3.4,.22,.45],[3.8,.5,.4],[4.5,.75,.74],[4.9,.2,.2],[5.6,.5,.6],[6.1,.45,.73],[6.6,.93,.3],[7.2,.6,.5],[7.8,.25,.65],[8.2,.4,.3],[9,.8,.7],[9.5,.55,.45],[10.5,.3,.35],[11.3,.5,.75],[13,.5,.45]],
     dist: 'Distance sensor: nobody within 1 m',
@@ -257,7 +257,7 @@ function gazeAt(t) {
 }
 
 function stateAt(t) {
-  const s = {banner:null, a:['IDLE','BLICK'], b:['IDLE',''], fill:null, ask:null, blinks:0, since:null, step:0, logs:[]};
+  const s = {banner:null, a:['IDLE','GAZE'], b:['IDLE',''], fill:null, ask:null, blinks:0, since:null, step:0, logs:[]};
   for (const [et, ch] of SC[sc].ev) {
     if (et > t) break;
     for (const k in ch) if (k !== 'log') s[k] = ch[k];

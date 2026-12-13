@@ -3,7 +3,7 @@
 Research date: 13 Dec 2026. Purpose: a fair, sourced comparison slide that an impact jury and a YC partner would accept.
 
 How to read this:
-- Facts already in `research_notes/Blick grand final pitch strategy/market_business_competition.md`, `research_notes/Blick grand final pitch strategy/smart_glasses_option.md`, `research_notes/Elevating Blick for the pitch/eye_gaze_aac_state_of_art.md` and `reports/Blick grand final pitch strategy.md` are not repeated, except where a matrix cell needs them (marked "earlier notes", with the link).
+- Facts already in `research_notes/Gaze grand final pitch strategy/market_business_competition.md`, `research_notes/Gaze grand final pitch strategy/smart_glasses_option.md`, `research_notes/Elevating Gaze for the pitch/eye_gaze_aac_state_of_art.md` and `reports/Gaze grand final pitch strategy.md` are not repeated, except where a matrix cell needs them (marked "earlier notes", with the link).
 - Tags: [Primary] regulator, registry, official document, peer-reviewed paper or the company's own page; [Secondary] press, trade media or retailer; [Snippet] seen only in a search-result snippet, page not opened.
 - Anything published before 2024 carries its year in brackets, for example "(2017)".
 - Two research subagents swept the Swedish access rules and "other products". I re-opened every load-bearing item they reported (Örebro prices, Tobii manual, Scandinavian ICU survey, Swedish guideline quotes, patents, trial registry records, Netravaad, Kyushu switch, UCSD, PatientCompanion, MyChart Bedside, Teton, Orien, Beam, OptiKey, Gameface). Items I could not re-open are tagged [Snippet] or "not re-verified".
@@ -18,7 +18,7 @@ How to read this:
 
 ## 1. EyeControl (EyeFree Assisting Communication Ltd, Israel)
 
-Already in earlier notes: screenless headset with an eye camera, bone-conduction audio and a "virtual nurse dashboard"; CE and "FDA listed" claims; Clalit supplier; EU EIC grant; USD 7.5 million round (2020); "training time under 20 minutes" (company, 2022); Emory pilot of 30 ventilated patients where 11 (36%) passed the proficiency test, 70% could partly operate it and there were no serious adverse events (J Crit Care 2026). See [smart_glasses_option.md](../Blick%20grand%20final%20pitch%20strategy/smart_glasses_option.md) and [Europe PMC 40946530](https://europepmc.org/article/MED/40946530).
+Already in earlier notes: screenless headset with an eye camera, bone-conduction audio and a "virtual nurse dashboard"; CE and "FDA listed" claims; Clalit supplier; EU EIC grant; USD 7.5 million round (2020); "training time under 20 minutes" (company, 2022); Emory pilot of 30 ventilated patients where 11 (36%) passed the proficiency test, 70% could partly operate it and there were no serious adverse events (J Crit Care 2026). See [smart_glasses_option.md](../Gaze%20grand%20final%20pitch%20strategy/smart_glasses_option.md) and [Europe PMC 40946530](https://europepmc.org/article/MED/40946530).
 
 New or corrected:
 - **FDA status, verified.** EyeControl is registered and listed with FDA under product code ILQ, "System, Communication, Powered" (21 CFR 890.3710, class II), listing created 4 Jul 2018, with no 510(k) number. FDA classifies ILQ as "510(K) Exempt". So "FDA listed" means registered and listed, not cleared. [Primary] [openFDA registration and listing query](https://api.fda.gov/device/registrationlisting.json?search=proprietary_name:%22EyeControl%22); [FDA classification ILQ](https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfPCD/classification.cfm?ID=ILQ). Tobii Dynavox's TD I-13 and TD I-16 are listed under the same exempt code. [Primary] [openFDA query](https://api.fda.gov/device/registrationlisting.json?search=registration.name:%22TOBII%20DYNAVOX%22)
@@ -92,7 +92,7 @@ Where Tobii Dynavox is better than Gaze: infrared tracking that is far more prec
 - OptiKey: free open-source gaze keyboard (GPL-3.0); latest release v4.1.1 on 21 Sep 2024. [Primary] [GitHub release](https://github.com/OptiKey/OptiKey/releases/tag/v4.1.1)
 - Google Project Gameface (face gestures): repository archived, last push Aug 2024. [Primary] [GitHub](https://github.com/google/project-gameface)
 - Gaze Link won Best Android App in Google's Gemini API competition (Nov 2024): eye typing with Gemini sentence expansion for ALS; no staff alerts. [Primary] [Android Developers Blog](https://android-developers.googleblog.com/2024/11/gaze-link-wins-best-android-app-gemini-api-developer-competition.html) (not re-verified)
-- Apple Eye Tracking, Vocable and Eye2Voice: earlier notes ([eye_gaze_aac_state_of_art.md](../Elevating%20Blick%20for%20the%20pitch/eye_gaze_aac_state_of_art.md)).
+- Apple Eye Tracking, Vocable and Eye2Voice: earlier notes ([eye_gaze_aac_state_of_art.md](../Elevating%20Gaze%20for%20the%20pitch/eye_gaze_aac_state_of_art.md)).
 
 **4b. Low-tech boards and touch tablets**
 - Ögonpekningsram (eye-pointing frame), Region Örebro län: 75 kr (Örebro list above).

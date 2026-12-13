@@ -1,4 +1,4 @@
-# Eye-gaze AAC for people who cannot speak or move: state of the art, limits, and where Blick can claim novelty
+# Eye-gaze AAC for people who cannot speak or move: state of the art, limits, and where Gaze can claim novelty
 
 Research date: 12 Dec 2026. Source years are given in brackets. Anything older than 2022 is flagged "(older)". Prices are vendor or funder figures, not negotiated prices.
 
@@ -38,8 +38,8 @@ Dedicated eye-gaze speech devices still cost roughly 20,000 (CAD, funder price) 
 - Common reasons for AAC abandonment cited by practitioners: poor device matching, inadequate training and lack of ongoing support for the user, family and professionals ([MedBridge, 2022](https://www.medbridge.com/blog/beating-the-odds-in-aac-device-abandonment)).
 
 ### Inferences
-- The price gap Blick can cite is real: a funded TD I-13 with eye gaze is about 20,000 (CAD) and arrives with installation and training, while Blick runs on a laptop webcam plus a second camera and two ESP32 boards. But Look to Speak and Apple Eye Tracking are already free and camera-only, so the pitch should not lead with "cheap gaze tracking"; it should lead with what Blick does with the gaze (real objects, intents, caregiver routing).
-- Blick's measured error (about 7 to 10% of screen width) is in the same range as GazeKeys' reported 100 to 200 px noise on a laptop screen, which is why large targets (objects, three intent tiles) are the right design and a full keyboard is not.
+- The price gap Gaze can cite is real: a funded TD I-13 with eye gaze is about 20,000 (CAD) and arrives with installation and training, while Gaze runs on a laptop webcam plus a second camera and two ESP32 boards. But Look to Speak and Apple Eye Tracking are already free and camera-only, so the pitch should not lead with "cheap gaze tracking"; it should lead with what Gaze does with the gaze (real objects, intents, caregiver routing).
+- Gaze's measured error (about 7 to 10% of screen width) is in the same range as GazeKeys' reported 100 to 200 px noise on a laptop screen, which is why large targets (objects, three intent tiles) are the right design and a full keyboard is not.
 - The commercial devices' value is reliability (infrared illumination, robust tracking, mounts, training, support). That is the bar judges will compare against.
 
 ### Gaps
@@ -77,10 +77,10 @@ Gaze on real objects has been studied mostly for robot arms using head-mounted t
 - Other LLM AAC prior work cited by ImageTalk: KWickChat (Shen et al. 2022), context-aware abbreviation expansion (Cai et al. 2022), SpeakFaster Observer (Cai et al. 2023), Tinkerable-AAC (Yang and Kristensson 2023) ([arXiv 2512.09610](https://arxiv.org/html/2512.09610v1)).
 
 ### Inferences
-- Blick should not claim "first camera-aware AAC" or "first LLM AAC": SceneTalk (2017) already used a camera with gaze AAC for ALS, and SpeakFaster, ImageTalk and the ASSETS 2024 JIT work already pair AI with AAC.
-- What none of the found work combines: (1) a fixed bedside scene camera showing live real objects, (2) gaze from a commodity webcam landing on those objects as the selection target, (3) an LLM generating per-object action intents (Drink / Open / Move) rather than typed text or stories, and (4) delivering the request to a caregiver channel (speaker or pager). Robot-arm work selects objects to act on them physically; AAC work selects words. Blick selects an object to request a human action. That combination is the defensible novelty claim.
-- Prior work measured keystroke savings, wpm, semantic similarity and satisfaction. Blick's natural metrics are different and could be framed as new: time from intent to caregiver notification, selections per minute, false-activation rate, and caregiver response time.
-- The ImageTalk complaints map directly onto Blick risks: misnamed objects and over-elaborate Swedish phrasing. A user "steering" or correcting step (and short, plain intents) is the evidence-backed mitigation.
+- Gaze should not claim "first camera-aware AAC" or "first LLM AAC": SceneTalk (2017) already used a camera with gaze AAC for ALS, and SpeakFaster, ImageTalk and the ASSETS 2024 JIT work already pair AI with AAC.
+- What none of the found work combines: (1) a fixed bedside scene camera showing live real objects, (2) gaze from a commodity webcam landing on those objects as the selection target, (3) an LLM generating per-object action intents (Drink / Open / Move) rather than typed text or stories, and (4) delivering the request to a caregiver channel (speaker or pager). Robot-arm work selects objects to act on them physically; AAC work selects words. Gaze selects an object to request a human action. That combination is the defensible novelty claim.
+- Prior work measured keystroke savings, wpm, semantic similarity and satisfaction. Gaze's natural metrics are different and could be framed as new: time from intent to caregiver notification, selections per minute, false-activation rate, and caregiver response time.
+- The ImageTalk complaints map directly onto Gaze risks: misnamed objects and over-elaborate Swedish phrasing. A user "steering" or correcting step (and short, plain intents) is the evidence-backed mitigation.
 
 ### Gaps
 - I did not find a study that uses a fixed scene camera plus screen-based gaze to select real objects for communication requests to a caregiver. Absence in about 20 searches is suggestive, not proof; a targeted ACM DL search ("scene camera AAC", "gaze object request caregiver") would strengthen the claim.
@@ -118,10 +118,10 @@ The core failure modes are well documented: Midas touch versus slow dwell, calib
 - Apple advises wiping the front camera, keeping the device stable at about 1.5 feet, and recalibrating if accuracy drops ([9to5Mac](https://9to5mac.com/2024/09/19/turn-on-iphone-eye-tracking-ios-18/)). Look to Speak requires a clear view of the eyes and a secure mount slightly below eye level ([Google blog](https://blog.google/outreach-initiatives/accessibility/look-to-speak/)).
 
 ### Inferences
-- Blick's 2 s object dwell and 1.2 s tile dwell are 2 to 4 times longer than the 500 to 800 ms values from typing studies. That is defensible because webcam noise is much higher and targets are few and large, and literature says longer dwell raises accuracy at the cost of speed; but judges may ask about fatigue. Adaptive dwell (shorter for likely targets, as in cascading dwell) is a ready, cited next step that fits Blick's behaviour learner.
+- Gaze's 2 s object dwell and 1.2 s tile dwell are 2 to 4 times longer than the 500 to 800 ms values from typing studies. That is defensible because webcam noise is much higher and targets are few and large, and literature says longer dwell raises accuracy at the cost of speed; but judges may ask about fatigue. Adaptive dwell (shorter for likely targets, as in cascading dwell) is a ready, cited next step that fits Gaze's behaviour learner.
 - The double-blink confirm is the riskiest design choice for ALS: eyelid weakness and ptosis are reported side effects/progression features, and blink-based input degrades exactly when the person depends on it. An alternative confirm (look-away gesture like Look to Speak, second dwell, or partner-assisted yes/no) should be available.
-- ICU positioning (supine, head of bed raised, tubes, nurse traffic) and night lighting are unaddressed by a laptop RGB webcam. Commercial ICU trackers and Tobii devices use infrared illumination, which works in low light; Blick has no evidence yet for night use.
-- The ICU data supports Blick's narrow scope: in the ICU most needs are basic (drink, pain, position, call nurse), a 3-intent menu per object matches that, and a low-tech fallback is as accurate for yes/no.
+- ICU positioning (supine, head of bed raised, tubes, nurse traffic) and night lighting are unaddressed by a laptop RGB webcam. Commercial ICU trackers and Tobii devices use infrared illumination, which works in low light; Gaze has no evidence yet for night use.
+- The ICU data supports Gaze's narrow scope: in the ICU most needs are basic (drink, pain, position, call nurse), a 3-intent menu per object matches that, and a low-tech fallback is as accurate for yes/no.
 
 ### Gaps
 - The 50 recalibrations/day, 16.2% ptosis and 8.8% nystagmus figures came from search snippets whose exact source page I did not open; verify before quoting on stage.
@@ -130,25 +130,25 @@ The core failure modes are well documented: Midas touch versus slow dwell, calib
 - No source found on switch-scanning fallback outcomes specifically paired with eye gaze; this is standard clinical practice but was not sourced in this session.
 - A 2021 study reportedly rated 250 to about 1000 ms dwell as usable for object selection, with longer dwell giving higher success and fewer corrections; I could not confirm its exact URL, so it is not cited above.
 
-## Q4. Where Blick is genuinely different, and gaps judges might ask about
+## Q4. Where Gaze is genuinely different, and gaps judges might ask about
 
 ### Takeaway
-Blick's credible novelty is the combination, not any single part: gaze from a laptop webcam selects real objects seen by a second bedside camera, a vision LLM names them with zero training, an LLM proposes three actionable intents per object, and the request is routed to a speaker or caregiver pager. Each part has prior art (free camera gaze, SceneTalk, ImageTalk, JIT VSD with GenAI, robot-arm gaze selection), so the pitch must name those and show the loop they do not close. The biggest exposure is the lack of any testing with target users, blink confirm in ALS, night/ICU conditions, and cloud LLM accuracy and privacy.
+Gaze's credible novelty is the combination, not any single part: gaze from a laptop webcam selects real objects seen by a second bedside camera, a vision LLM names them with zero training, an LLM proposes three actionable intents per object, and the request is routed to a speaker or caregiver pager. Each part has prior art (free camera gaze, SceneTalk, ImageTalk, JIT VSD with GenAI, robot-arm gaze selection), so the pitch must name those and show the loop they do not close. The biggest exposure is the lack of any testing with target users, blink confirm in ALS, night/ICU conditions, and cloud LLM accuracy and privacy.
 
 ### Cited Findings
 - Symbol grids and typing remain the default in commercial devices, and gaze typing is about 10 wpm ([AACrobat](https://microsoft.com/en-us/research/wp-content/uploads/2016/10/AACrobat-1.pdf); [Cai et al. 2024](https://pmc.ncbi.nlm.nih.gov/articles/PMC11530652)).
 - Prior camera-context AAC used the camera to suggest words (SceneTalk 2017) or to write stories from photos (ImageTalk 2025), not to target live real objects with gaze and dispatch a request ([SceneTalk](https://microsoft.com/en-us/research/wp-content/uploads/2017/04/scenetalk.pdf); [ImageTalk](https://arxiv.org/html/2512.09610v1)).
-- Visual scene displays with real photos are an established AAC concept, and GenAI-made options align well with SLP-made ones (ASSETS 2024), which supports Blick's "real objects instead of symbols" direction ([arXiv 2507.21811](https://arxiv.org/html/2507.21811v1); [Penn State AAC](https://aac.psu.edu/research-2/technology-design)).
-- Robot-arm research shows offloading object localization to a scene camera reduces dependence on precise gaze accuracy, the same principle Blick uses with YOLOE ([arXiv 2601.17404](https://arxiv.org/html/2601.17404)).
+- Visual scene displays with real photos are an established AAC concept, and GenAI-made options align well with SLP-made ones (ASSETS 2024), which supports Gaze's "real objects instead of symbols" direction ([arXiv 2507.21811](https://arxiv.org/html/2507.21811v1); [Penn State AAC](https://aac.psu.edu/research-2/technology-design)).
+- Robot-arm research shows offloading object localization to a scene camera reduces dependence on precise gaze accuracy, the same principle Gaze uses with YOLOE ([arXiv 2601.17404](https://arxiv.org/html/2601.17404)).
 - Free competitors keep data on device (Look to Speak, Apple Eye Tracking, Eye2Voice) ([Google](https://blog.google/outreach-initiatives/accessibility/look-to-speak/); [MacRumors](https://www.macrumors.com/2024/05/15/ios-18-accessibility-features); [Eye2Voice](https://www.ischool.berkeley.edu/projects/2026/eye2voice-gaze-speech-application-individuals-disabilities)).
 - Users of LLM AAC complained about invented facts and unnatural vocabulary and wanted to correct the AI's reading of the image ([ImageTalk](https://arxiv.org/html/2512.09610v1)).
 - ALS users rely on caregivers to set up and run gaze systems, and caregivers of long-term users raised concerns of their own ([Frontiers 2020](https://frontiersin.org/articles/10.3389/fnhum.2020.595890/pdf); [Linse et al. 2018 record](https://www.alzforum.org/papers/usability-eyetracking-computer-systems-and-impact-psychological-wellbeing-patients-advanced)).
 
 ### Inferences
 
-**Novelty claims Blick can credibly make (with prior art named)**
-1. Real objects as the vocabulary: the AAC "page" is the live bedside scene, not a symbol grid or a stored photo. Closest prior art: JIT visual scene displays (partner takes a photo manually) and SceneTalk (camera suggests words). Blick removes the partner step and makes the object itself the selectable target.
-2. Zero-training, open vocabulary: YOLOE plus a vision LLM names whatever is there (including brands) and an LLM writes the Swedish question and three intents per object. Closest prior art: ImageTalk (photo to story) and ASSETS 2024 GenAI JIT options. Blick's output is an action request, not narrative text.
+**Novelty claims Gaze can credibly make (with prior art named)**
+1. Real objects as the vocabulary: the AAC "page" is the live bedside scene, not a symbol grid or a stored photo. Closest prior art: JIT visual scene displays (partner takes a photo manually) and SceneTalk (camera suggests words). Gaze removes the partner step and makes the object itself the selectable target.
+2. Zero-training, open vocabulary: YOLOE plus a vision LLM names whatever is there (including brands) and an LLM writes the Swedish question and three intents per object. Closest prior art: ImageTalk (photo to story) and ASSETS 2024 GenAI JIT options. Gaze's output is an action request, not narrative text.
 3. Closing the loop to a human: the selection becomes a spoken request at the bedside or a page to a caregiver over ESP-NOW, with presence detection. None of the AAC or robot papers found routes the request to a caregiver device; commercial devices speak aloud and stop there.
 4. Commodity hardware and Swedish language out of the box, at a fraction of a 20,000 (CAD) funded device. This is a supporting point, not the headline, because Apple and Google gaze are free.
 5. Personalization from behaviour (learner weighting eye pointing, dwell, returns) aligns with adaptive-dwell research and could be pitched as a path toward fewer false activations.
@@ -160,8 +160,8 @@ Blick's credible novelty is the combination, not any single part: gaze from a la
 - Conditions: supine position, night lighting, glasses, oxygen masks or tubes, head turned; RGB webcams lack the infrared robustness of commercial trackers.
 - LLM failure modes: wrong object name, wrong or unsafe intent (for example offering "Drink" to a nil-by-mouth patient), latency, and needing an internet connection; mitigation is caregiver-editable intents and a fixed fallback set.
 - Privacy and regulation: face video stays local, but object crops go to a cloud LLM; hospital use in Sweden/EU would raise data-protection and medical-device questions (not researched here).
-- Speed metric: Blick is not a text-entry system, so wpm comparisons do not apply; define and report time-to-request and false-activation rate instead.
-- Progression: in late ALS or CLIS, voluntary eye movement can be lost entirely; Blick, like all gaze AAC, then needs a different channel.
+- Speed metric: Gaze is not a text-entry system, so wpm comparisons do not apply; define and report time-to-request and false-activation rate instead.
+- Progression: in late ALS or CLIS, voluntary eye movement can be lost entirely; Gaze, like all gaze AAC, then needs a different channel.
 
 ### Gaps
 - Confirmation that no published system combines scene-camera object targeting, LLM intents and caregiver dispatch rests on about 20 searches; a focused ACM DL / Google Scholar check is recommended before saying "first" on stage.

@@ -1,6 +1,6 @@
 # Gaze: market in beds, how a Swedish region buys, pilot funding and impact KPIs
 
-Notes as of 13 Dec 2026, written for the Norrsken Fixathon grand final deck. They add to the four earlier notes in `research_notes/Blick grand final pitch strategy/` and `reports/Blick grand final pitch strategy.md` and do not repeat them. Those earlier notes cover the kommun camera price anchor, competitors and Dynavox, ICU and aphasia patient counts, and the Norrsken judging criteria. When an earlier figure is reused here as an input, it is marked "earlier notes".
+Notes as of 13 Dec 2026, written for the Norrsken Fixathon grand final deck. They add to the four earlier notes in `research_notes/Gaze grand final pitch strategy/` and `reports/Gaze grand final pitch strategy.md` and do not repeat them. Those earlier notes cover the kommun camera price anchor, competitors and Dynavox, ICU and aphasia patient counts, and the Norrsken judging criteria. When an earlier figure is reused here as an input, it is marked "earlier notes".
 
 **Tags:**
 - [P]: primary source, opened and read.

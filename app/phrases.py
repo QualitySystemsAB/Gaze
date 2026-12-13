@@ -91,7 +91,7 @@ SCHEMA = {
     "additionalProperties": False,
 }
 
-PROMPT = """Du hjälper Blick, ett kommunikationshjälpmedel för en person som bara kan röra ögonen (t.ex. ALS).
+PROMPT = """Du hjälper Gaze, ett kommunikationshjälpmedel för en person som bara kan röra ögonen (t.ex. ALS).
 En kamera har sett ett föremål vid sängen och personen tittar på det. Objektdetektorn kallar det: "{label}".
 Tid på dygnet: {when}
 Vad vill personen troligen just nu? Tänk på det vanligaste behovet (en kopp betyder ofta att hen är törstig och vill ha vatten).

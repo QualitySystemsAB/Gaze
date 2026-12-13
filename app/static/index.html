@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Blick</title>
+<title>Gaze</title>
 <style>
   :root {
     --bg: #0e1116; --panel: #171b22; --line: #262c36; --fg: #e9edf2; --dim: #8a94a3;
@@ -54,7 +54,7 @@
 </head>
 <body>
 <header>
-  <h1>Blick</h1>
+  <h1>Gaze</h1>
   <span class="chip" id="c-fps">- fps</span>
   <span class="chip" id="c-face">ansikte</span>
   <span class="chip" id="c-a">sängenhet</span>
@@ -179,7 +179,7 @@ function render(s) {
   if (L.strongest && L.strongest.length) {
     const max = Math.max(...L.strongest.map(x => x.weight));
     $('learned-body').innerHTML =
-      `<div class="big">Blick har lärt sig Annas mönster${L.demo ? '<span class="demo">demodata</span>' : ''}</div>` +
+      `<div class="big">Gaze har lärt sig Annas mönster${L.demo ? '<span class="demo">demodata</span>' : ''}</div>` +
       `<div style="color:var(--dim);margin-bottom:8px">${L.n} bekräftade eller avvisade frågor. Starkast signal:</div>` +
       L.strongest.map(x => `<div class="sig"><div class="bar" style="width:${(x.weight / max * 140).toFixed(0)}px"></div>${x.signal}</div>`).join('');
   } else {

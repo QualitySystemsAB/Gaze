@@ -1,4 +1,4 @@
-"""Blick, screen mode: the face camera tracks where you look on the screen; the scene camera behind
+"""Gaze, screen mode: the face camera tracks where you look on the screen; the scene camera behind
 the screen films the objects; YOLO finds them; Claude turns the object you look at into a Swedish
 question; a double blink says yes; board A speaks it or pages the caregiver.
 
@@ -20,7 +20,7 @@ import numpy as np
 from . import voice
 from .calib import record
 from .intent import NONE, BlinkDetector, Rules
-from .main import CONFIRM_TAIL, ROOT, Blick
+from .main import CONFIRM_TAIL, ROOT, Gaze
 from .phrases import TIMES, Phrases
 from .scenecam import SceneCam
 from .screengaze import DOTS, FIRST_SETTLE_S, RECORD_S, SETTLE_S, ScreenGaze
@@ -69,7 +69,7 @@ class PhraseMap(dict):
         return bool(key)
 
 
-class ScreenBlick(Blick):
+class GazeScreen(Gaze):
     def __init__(self, strict: bool = False):
         from dotenv import load_dotenv
 
@@ -93,7 +93,7 @@ class ScreenBlick(Blick):
         self.menu: dict | None = None
         self.calib_err: float | None = self.sgaze.holdout_err() if self.sgaze is not None else None
 
-    def start(self) -> "ScreenBlick":
+    def start(self) -> "GazeScreen":
         source = None
         if self.scene_index == "phone":
             from .phonecam import PhoneFeed, start_phone_server
@@ -350,8 +350,8 @@ def main() -> None:
     ap.add_argument("--strict", action="store_true")
     ap.add_argument("--port", type=int, default=8000)
     args = ap.parse_args()
-    blick = ScreenBlick(strict=args.strict).start()
-    uvicorn.run(create_app(blick), host="127.0.0.1", port=args.port, log_level="warning")
+    gaze = GazeScreen(strict=args.strict).start()
+    uvicorn.run(create_app(gaze), host="127.0.0.1", port=args.port, log_level="warning")
 
 
 if __name__ == "__main__":

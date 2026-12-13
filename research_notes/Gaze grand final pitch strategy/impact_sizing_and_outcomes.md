@@ -1,6 +1,6 @@
 # Impact sizing and outcomes: people who can only communicate with their eyes (Sweden, Nordics, EU, world)
 
-Research done 13 Dec 2026. Builds on the earlier notes in "Elevating Blick for the pitch" (Swedish stroke about 25,500 a year, aphasia 8,000 to 12,000 a year, ALS 220 to 250 new and 750 to 850 living, 49% extreme ICU communication difficulty, ICU exchange topics); those figures are reused here with their original links, not re-researched.
+Research done 13 Dec 2026. Builds on the earlier notes in "Elevating Gaze for the pitch" (Swedish stroke about 25,500 a year, aphasia 8,000 to 12,000 a year, ALS 220 to 250 new and 750 to 850 living, 49% extreme ICU communication difficulty, ICU exchange topics); those figures are reused here with their original links, not re-researched.
 
 Conventions:
 - **Read directly:** the SIR 2025 report, the NIKreg 2025 full report and the NIR 2025 short report (PDF text extracted), Jivraj et al. (JAMA Intern Med), Happ et al. (Heart & Lung), Creer et al. (UK AAC prevalence), Chen et al. (GBD 2021 MND), the WHO assistive technology release, the SPEACS, Happ 2011 and Hägglöf abstracts (via Europe PMC), and the Läkartidningen article.
@@ -323,7 +323,7 @@ Sweden anchor that needs no assumption about the awake share: about 2,100 episod
 - "In the EU, that is 0.6 to 1.3 million ventilated patients a year; worldwide, 13 to 20 million. And 2.5 billion people need assistive technology, with access as low as 3% in poor countries."
 - "Patients who cannot communicate have three times the odds of a preventable adverse event."
 - "Today's eye-gaze computers cost about 20,000 CAD each and are prescribed one by one. One shared bedside kit serves 5 to 14 voiceless ICU patients a year."
-- Avoid saying that Blick shortens ICU stays or reduces delirium; no communication tool has shown that yet. Say that the pilot will measure time to functional communication, success rate, pain-communication success, anxiety and delirium, which are the field's own endpoints.
+- Avoid saying that Gaze shortens ICU stays or reduces delirium; no communication tool has shown that yet. Say that the pilot will measure time to functional communication, success rate, pain-communication success, anxiety and delirium, which are the field's own endpoints.
 
 ### Gaps
 - No sourced kit price (the team's bill of materials) and no sourced SEK exchange rate, so the cost comparison is in CAD or USD and as ratios.

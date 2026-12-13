@@ -1,11 +1,11 @@
-# Elevating Blick for the pitch: judging, demo craft and the Swedish impact story
+# Elevating Gaze for the pitch: judging, demo craft and the Swedish impact story
 
 Research done 12 Dec 2026 (about 20 web lookups). Convention in these notes: "PITCH ONLY" marks advice that needs no code; "NEEDS CODE" marks anything that touches the build before the 16:30 freeze.
 
 ## 1. What do Norrsken / Fixathon / "Prompt What Matters" judge on?
 
 ### Takeaway
-Norrsken has not published a judging rubric for the Skåne Fixathon (no criteria, judges, prizes or pitch length on the event page), so assume a standard health/impact hackathon rubric: a clearly framed and measured problem, real impact for patients, a working prototype, innovative use of AI, and a believable path to users and payers. Fit the brief: the Physical AI track asks for AI that makes the future "safer, healthier", and Blick sits right inside that.
+Norrsken has not published a judging rubric for the Skåne Fixathon (no criteria, judges, prizes or pitch length on the event page), so assume a standard health/impact hackathon rubric: a clearly framed and measured problem, real impact for patients, a working prototype, innovative use of AI, and a believable path to users and payers. Fit the brief: the Physical AI track asks for AI that makes the future "safer, healthier", and Gaze sits right inside that.
 
 ### Cited Findings
 - Event facts: Skåne Fixathon 2026, 12 December, 10:00 to "around 20:00", at X-Lab (Makerspace at LTH), Ole Römers väg 1, Lund. Presented by Norrsken House Stockholm; co-organizers are Norrsken, Awra (AI-native venture studio, Lund), Velia and 21Moons (Malmö startup school). Source: [Luma event page](https://luma.com/ho22kjin)
@@ -34,7 +34,7 @@ Norrsken has not published a judging rubric for the Skåne Fixathon (no criteria
 
 ### Inferences
 - PITCH ONLY: Ask a host or organizer at X-Lab for the rubric and the pitch length before 16:30. Nothing is published, and a 3-minute versus 5-minute slot changes the script.
-- PITCH ONLY: The sponsors of this track (NVIDIA, Nebius, Atech, Flox) will probably score on "physical AI": AI that perceives and acts in the real world. Blick's best feature against that is the closed loop (a real object is seen, AI interprets it, a request is spoken out loud by an Atech ESP32 board in the room, a caregiver taps the pager, the bed board answers "Hjälp kommer"). Say the word "Atech" and hold up the board on stage.
+- PITCH ONLY: The sponsors of this track (NVIDIA, Nebius, Atech, Flox) will probably score on "physical AI": AI that perceives and acts in the real world. Gaze's best feature against that is the closed loop (a real object is seen, AI interprets it, a request is spoken out loud by an Atech ESP32 board in the room, a caregiver taps the pager, the bed board answers "Hjälp kommer"). Say the word "Atech" and hold up the board on stage.
 - PITCH ONLY: Norrsken's framing ("problem engineers", "prompt what matters") rewards a sharply defined human problem more than technical novelty. Open with the person, not the pipeline.
 - PITCH ONLY: Expect a rubric close to HSIL's: problem (measured), innovation, opportunity, competition, business model, go-to-market, team, presentation and Q&A. Section 3 below gives a "measured" problem; section 4 covers payer and go-to-market.
 
@@ -46,7 +46,7 @@ Norrsken has not published a judging rubric for the Skåne Fixathon (no criteria
 ## 2. What makes a live hardware + AI demo land in 3 to 5 minutes?
 
 ### Takeaway
-Lead with a plain one-sentence anchor (what it is, for whom), then run one complete end-to-end path live. Keep a recorded 60-second backup, because wifi fails. Name one honest limitation, and give judges one memorable moment. For Blick, that moment is the room hearing the board speak a request that a silent person made with their eyes.
+Lead with a plain one-sentence anchor (what it is, for whom), then run one complete end-to-end path live. Keep a recorded 60-second backup, because wifi fails. Name one honest limitation, and give judges one memorable moment. For Gaze, that moment is the room hearing the board speak a request that a silent person made with their eyes.
 
 ### Cited Findings
 - A live demo "beats a more ambitious project shown as slides almost every time." "One complete path through the product beats four half-built paths." Slides "fill time" but don't persuade. Source: [dev.to, "What judges actually score"](https://dev.to/kurbaitaev/what-judges-actually-score-notes-from-a-year-of-hackathon-judging-3p4l)
@@ -59,10 +59,10 @@ Lead with a plain one-sentence anchor (what it is, for whom), then run one compl
 
 ### Inferences
 PITCH ONLY: a suggested 3-minute run (stretch it to 5 if the slot allows)
-- **0:00 to 0:20, the anchor.** "Blick lets a person who cannot speak or move ask for something with their eyes: look at it, blink twice, and help is called." Then name the person: "Anna, 58, ALS, can only move her eyes" or "an intubated patient in a Skåne ICU".
+- **0:00 to 0:20, the anchor.** "Gaze lets a person who cannot speak or move ask for something with their eyes: look at it, blink twice, and help is called." Then name the person: "Anna, 58, ALS, can only move her eyes" or "an intubated patient in a Skåne ICU".
 - **0:20 to 0:45, the measured problem.** Two numbers only. One Swedish number (for example, 8,000 to 12,000 new aphasia cases a year plus 750 to 850 people living with ALS). One ICU number (about half of ventilated patients report extreme difficulty communicating). See section 3.
 - **0:45 to 2:00, the live demo, one path only.** A teammate sits in the "bed" seat, looks at the real can on screen, picks the "Drink" tile, and double-blinks. The bed board says the request out loud, or the pager buzzes. Hand the pager to a judge and have the judge press the button, so the room hears "Hjälp kommer". That physical, audible moment is what judges will remember ("the one where the judge got the 'help is coming' message").
-- **2:00 to 2:30, why it is different.** Current eye-gaze systems are on-screen keyboards or symbol grids on dedicated IR hardware (for example, the Ontario price schedule lists a Tobii Dynavox I-16 Eyegaze at 20,083). Blick turns the real world into the menu: you look at the actual object, and AI writes the request. It runs on a webcam plus ESP32 boards, and face video never leaves the laptop.
+- **2:00 to 2:30, why it is different.** Current eye-gaze systems are on-screen keyboards or symbol grids on dedicated IR hardware (for example, the Ontario price schedule lists a Tobii Dynavox I-16 Eyegaze at 20,083). Gaze turns the real world into the menu: you look at the actual object, and AI writes the request. It runs on a webcam plus ESP32 boards, and face video never leaves the laptop.
 - **2:30 to 2:50, an honest limitation and how you designed for it.** Webcam gaze is less precise than an IR tracker. That is why there are only 3 big tiles, a 1.2 s dwell and a double-blink confirm. Saying this out loud raises credibility (dev.to).
 - **2:50 to 3:00, payer and ask.** "Regions pay for communication aids today through hjälpmedelscentraler. We want one pilot ICU or neuro ward in Region Skåne."
 - **Before the pitch:** keep words like MediaPipe and YOLOE off the main slide; hold them for Q&A. Say "Claude" once, as the "AI that understands what the object is and what the person likely wants."
@@ -113,7 +113,7 @@ Defensible Swedish numbers: about 220 to 250 new ALS diagnoses a year (Socialsty
 
 ### Inferences
 - PITCH ONLY: Best "measured problem" line: "Every year in Sweden about 25,000 people have a stroke and thousands lose their speech, around 250 to 450 are diagnosed with ALS, and every ICU has patients who are awake but intubated. For about half of them, communicating is extremely hard." Each number has a source above. Keep the ICU "half" phrasing tied to the cited 49% extreme-difficulty figure.
-- PITCH ONLY: Price contrast. Eye-gaze communication devices cost on the order of 10,000 to 20,000 USD or CAD. That is about 100,000 to 200,000 SEK at typical recent exchange rates; the conversion is my estimate, not sourced. They are prescribed one by one through a speech therapist after a trial (utprovning). Blick's pitch is a shared, low-cost bedside tool that works from day one, before (or instead of) a personal device. Be careful: do not claim Blick replaces a Tobii for long-term ALS users. Frame it as "the first days and weeks", "ICU and acute stroke wards" and "while waiting for a prescribed device".
+- PITCH ONLY: Price contrast. Eye-gaze communication devices cost on the order of 10,000 to 20,000 USD or CAD. That is about 100,000 to 200,000 SEK at typical recent exchange rates; the conversion is my estimate, not sourced. They are prescribed one by one through a speech therapist after a trial (utprovning). Gaze's pitch is a shared, low-cost bedside tool that works from day one, before (or instead of) a personal device. Be careful: do not claim Gaze replaces a Tobii for long-term ALS users. Frame it as "the first days and weeks", "ICU and acute stroke wards" and "while waiting for a prescribed device".
 - PITCH ONLY: Use the ICU table (half of exchanges are about physical needs, a quarter about pain) to justify why "Drink / Open / Move" style intents cover most real requests. Consider adding "Pain" as an intent in the story even if it is not in the demo.
 - PITCH ONLY: Tobii Dynavox is, to my knowledge, a Swedish company (Stockholm area). I did not verify that in this session. If it is true, it is worth one line: "Sweden already leads in eye gaze; we make it reach the bedside on day one."
 - NEEDS CODE (optional): none required for the numbers. Put them on a slide, not in the app.
@@ -129,7 +129,7 @@ Defensible Swedish numbers: about 220 to 250 new ALS diagnoses a year (Socialsty
 ## 4. Who pays and how does it reach patients in Sweden?
 
 ### Takeaway
-Communication aids in Sweden are prescribed through each region's assistive-device service (hjälpmedelsverksamhet or hjälpmedelscentral, with a logoped or arbetsterapeut doing the trial and prescription, and region-procured product ranges). ICU and acute stroke equipment is bought by regional hospitals. A credible one-liner: "Regions buy Blick as shared bedside equipment for ICU and stroke wards, then prescribe it at home through the same hjälpmedel channel that buys Tobii today."
+Communication aids in Sweden are prescribed through each region's assistive-device service (hjälpmedelsverksamhet or hjälpmedelscentral, with a logoped or arbetsterapeut doing the trial and prescription, and region-procured product ranges). ICU and acute stroke equipment is bought by regional hospitals. A credible one-liner: "Regions buy Gaze as shared bedside equipment for ICU and stroke wards, then prescribe it at home through the same hjälpmedel channel that buys Tobii today."
 
 ### Cited Findings
 - Regions publish procured product ranges (sortiment) for communication aids and eye gaze, including Tobii Dynavox, with agreement terms (avtalsinformation). Sources: [Region Skåne range](https://vardgivare.skane.se/siteassets/1.-vardriktlinjer/hjalpmedel/sortiment/kommunikation---fillistning/kommunikationshjalpmedel-och-separat-ogonstyrning.pdf); [Region Örebro sortimentsöversikt](https://vardgivare.regionorebrolan.se/siteassets/media/hjalpmedel/hjalpmedelsoversikt/kommunikation/sortimentsoversikt/kommunikationshjalpmedel---sortimentsoversikt.pdf)

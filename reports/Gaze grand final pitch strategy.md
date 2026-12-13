@@ -1,6 +1,6 @@
-# Blick grand final pitch strategy
+# Gaze grand final pitch strategy
 
-13 December 2026. Condensed from seven research tracks. Full notes with links: `research_notes/Blick grand final pitch strategy/`. Earlier background: `reports/Elevating Blick for the pitch.md`.
+13 December 2026. Condensed from seven research tracks. Full notes with links: `research_notes/Gaze grand final pitch strategy/`. Earlier background: `reports/Elevating Gaze for the pitch.md`.
 
 ## In brief
 
@@ -38,7 +38,7 @@ Head-worn options cost about 6 to 84 times a USD 299 infrared bar tracker per be
 
 ## Making the radio link safe
 
-**Today (prototype):** encryption is off, the sender address is not checked, the sequence number is not checked and resets on boot, and there is no link check. Anyone nearby could read requests or fake “Kommer”. Object naming calls a cloud model, so only the call path is offline; without internet Blick falls back to built-in phrases.
+**Today (prototype):** encryption is off, the sender address is not checked, the sequence number is not checked and resets on boot, and there is no link check. Anyone nearby could read requests or fake “Kommer”. Object naming calls a cloud model, so only the call path is offline; without internet Gaze falls back to built-in phrases.
 
 **ESP-NOW facts:** AES-128 CCMP covers unicast only, at most 17 encrypted peers of 20, broadcast cannot be encrypted and there is no documented replay protection. The esp-now library had a replay flaw (CVE-2024-42483, fixed in 2.5.2). CVE-2025-27840 affects only the original ESP32 and is not remotely triggerable. Espressif’s June 2026 advisory: the S3 AES key can leak under voltage glitching with physical access, so use a unique key per device.
 

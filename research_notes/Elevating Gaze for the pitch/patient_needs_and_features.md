@@ -1,4 +1,4 @@
-# Patient communication needs and a ranked feature list for Blick (eye-gaze prototype)
+# Patient communication needs and a ranked feature list for Gaze (eye-gaze prototype)
 
 Research notes, 12 Dec 2026. Scope: what non-speaking patients (intubated ICU, ALS/locked-in, severe dysarthria) most need to say, which messages need a path other than "look at an object", emergency signalling, how caregivers want requests, LLM context in AAC. The final section converts the evidence into a ranked build list for the remaining ~55 minutes.
 
@@ -25,7 +25,7 @@ Physical needs and pain dominate. In one observational ICU study, physical needs
 - ALS: AAC frameworks list "calling for help" as a basic-needs purpose, alongside new information (health care discussion) and social closeness. [Critical review, Western University EBP (PDF)](https://www.uwo.ca/fhs/lwm/teaching/EBP/2010_11/Brown.pdf) (snippet level)
 
 ### Inferences
-- Priority tiers for Blick: Urgent = cannot breathe / need suction, severe pain, fear/panic, "something is wrong". Comfort = thirst/dry mouth, position, temperature, toilet, blanket, light, glasses/TV. Social = family, "what happened to me / how am I doing", greetings.
+- Priority tiers for Gaze: Urgent = cannot breathe / need suction, severe pain, fear/panic, "something is wrong". Comfort = thirst/dry mouth, position, temperature, toilet, blanket, light, glasses/TV. Social = family, "what happened to me / how am I doing", greetings.
 - The object path ("look at the water glass") covers many comfort needs well, but the two biggest and most failure-prone categories (pain and breathing/suction) are bodily, not object-bound, and need fixed tiles.
 - Because nurses initiate most exchanges (86.2% in Happ 2011), a yes/no answer mode is probably used more often than patient-initiated requests in real care.
 
@@ -120,14 +120,14 @@ Context-aware LLM suggestion is the current direction in AAC research and has me
 - An interventional trial named "Eye-Tracking Interactive Agent in Non-verbal ICU Patients" is registered. [ClinicalTrials.gov NCT07429695](https://clinicaltrials.gov/study/NCT07429695) (not opened)
 
 ### Inferences
-- Blick's object-to-intent pipeline is a direct, more modern relative of SceneTalk and ImageTalk; this lineage is worth one sentence in the pitch.
+- Gaze's object-to-intent pipeline is a direct, more modern relative of SceneTalk and ImageTalk; this lineage is worth one sentence in the pitch.
 - Cheap context to add to the Claude prompt today: local time (night: "Släck ljuset", "Jag kan inte sova"), the last 3 to 5 requests with timestamps (do not repeat "Dricka" two minutes after it was served; do surface "Mer vatten" if thirst recurs), and open unacknowledged requests.
 
 ### Gaps
 - No study found that uses time of day or request history to rank AAC intents in ICU; effect size unknown.
 - No evaluation of LLM-generated intents for safety (for example, an LLM suggesting an inappropriate action for an object) was found.
 
-## 6. Ranked feature list for Blick (build before 16:30 code freeze)
+## 6. Ranked feature list for Gaze (build before 16:30 code freeze)
 
 ### Takeaway
 Highest impact per minute: a Ja/Nej answer mode, a red Akut tile with urgent paging, and a Smärta tile with a 3-level scale. Together they cover the categories the evidence says matter most and that the object path cannot reach. Then close the loop on screen and add context to the Claude prompt.
@@ -166,7 +166,7 @@ Highest impact per minute: a Ja/Nej answer mode, a red Akut tile with urgent pag
 
 5. **Context in the Claude prompt: time of day plus recent request history.** Size: under 15 min (prompt and a small in-memory list).
    - What: send local time and the last 3 to 5 requests (with timestamps and whether served) alongside the scene crop; ask Claude to order the 3 intents by likelihood and avoid repeating a just-served request.
-   - Why: context-aware LLM prediction measurably speeds gaze AAC; Blick already does the scene part (as SceneTalk and ImageTalk do).
+   - Why: context-aware LLM prediction measurably speeds gaze AAC; Gaze already does the scene part (as SceneTalk and ImageTalk do).
    - Evidence: SpeakFaster; SceneTalk; ImageTalk. Time-of-day itself is unproven (inference).
 
 6. **Comfort quick-set for the "personal" tile, rotating on dwell.** Size: under 15 min.
@@ -188,7 +188,7 @@ Highest impact per minute: a Ja/Nej answer mode, a red Akut tile with urgent pag
 
 10. **Later (after the hackathon):** gaze calibration per patient and adjustable dwell time for fatigue; partner-assisted alphabet or E-tran style spelling for open messages; pain body map; real family calling/SMS; up/down gaze as yes/no for classic locked-in (vertical movement preserved) once vertical gaze accuracy is verified; clinical validation of false-alarm rates.
 
-Suggested pitch line from the evidence: "Half of what ventilated patients try to say is a physical need, a quarter is pain, and over a third of pain messages are misunderstood. Blick gives them a voice for the object they look at, a pain scale, a yes/no answer, and an alarm that is confirmed back to them."
+Suggested pitch line from the evidence: "Half of what ventilated patients try to say is a physical need, a quarter is pain, and over a third of pain messages are misunderstood. Gaze gives them a voice for the object they look at, a pain scale, a yes/no answer, and an alarm that is confirmed back to them."
 
 ### Gaps
 - Build-size estimates are inferences from the described stack (FastAPI, browser tiles, existing double blink and pager), not measured.

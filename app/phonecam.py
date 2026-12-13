@@ -1,4 +1,4 @@
-"""The phone as the object camera, streamed from Safari: this is how Blick gets the 0.5x (ultra-wide) lens,
+"""The phone as the object camera, streamed from Safari: this is how Gaze gets the 0.5x (ultra-wide) lens,
 which Continuity Camera does not offer to the Mac.
 
 The phone opens https://<mac-ip>:8443/ (self-signed certificate in data/certs, accept the warning once),
@@ -49,7 +49,7 @@ class PhoneFeed:
 
 PAGE = """<!DOCTYPE html>
 <html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Blick: kamera</title>
+<title>Gaze: kamera</title>
 <style>
  body{margin:0;background:#000;color:#fff;font:17px -apple-system,sans-serif;text-align:center}
  video{width:100%;max-height:70vh;background:#111}
@@ -70,8 +70,8 @@ let ws = null, stream = null, timer = null, sent = 0;
 function connect() {
   ws = new WebSocket(`wss://${location.host}/ws`);
   ws.binaryType = 'arraybuffer';
-  ws.onopen = () => { st.textContent = 'Skickar till Blick'; };
-  ws.onclose = () => { st.textContent = 'Tappade Blick, försöker igen'; setTimeout(connect, 1000); };
+  ws.onopen = () => { st.textContent = 'Skickar till Gaze'; };
+  ws.onclose = () => { st.textContent = 'Tappade Gaze, försöker igen'; setTimeout(connect, 1000); };
 }
 
 async function open(deviceId) {

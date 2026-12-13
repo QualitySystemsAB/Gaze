@@ -1,6 +1,6 @@
 # Market, business model, competition and funding comparables for a low-cost bedside eye-gaze communication aid that also pages the caregiver
 
-Research date: 13 Dec 2026. Every figure carries its own date. Confidence tags: [Primary] = company filing, public body, regulator, official price list or contract; [Secondary] = press or trade media; [Low] = paid market-research summary, aggregator or vendor marketing. Items already covered in the earlier notes (Ontario funder price for the TD I-series, Look to Speak, Apple Eye Tracking, SceneTalk, ImageTalk, SpeakFaster, Swedish regional sortiment and the 20,000 kr beslutsstöd threshold) are not repeated; see `Elevating Blick for the pitch/`.
+Research date: 13 Dec 2026. Every figure carries its own date. Confidence tags: [Primary] = company filing, public body, regulator, official price list or contract; [Secondary] = press or trade media; [Low] = paid market-research summary, aggregator or vendor marketing. Items already covered in the earlier notes (Ontario funder price for the TD I-series, Look to Speak, Apple Eye Tracking, SceneTalk, ImageTalk, SpeakFaster, Swedish regional sortiment and the 20,000 kr beslutsstöd threshold) are not repeated; see `Elevating Gaze for the pitch/`.
 
 ## Q1. Market size: AAC devices and software, eye-tracking AAC, nurse call (global and Europe), ICU patient communication
 

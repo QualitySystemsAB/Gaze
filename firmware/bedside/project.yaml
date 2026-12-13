@@ -82,7 +82,7 @@ code:
       screen.clear();
       switch (uiState) {
         case S_IDLE:
-          centerText("BLICK", 22, 3, ST7735_TFT::COLOR_BLUE);
+          centerText("GAZE", 22, 3, ST7735_TFT::COLOR_BLUE);
           break;
         case S_FOCUS:
           centerText(curWord, 26, 3, ST7735_TFT::COLOR_CYAN);
@@ -104,7 +104,7 @@ code:
           centerText("kommer", 44, 3, ST7735_TFT::COLOR_GREEN);
           break;
         case S_PAUSE:
-          centerText("Blick pausad", 34, 1, 0x4208);
+          centerText("Gaze pausad", 34, 1, 0x4208);
           break;
         case S_TEXT:
           centerText(freeText.c_str(), 30, 2, ST7735_TFT::COLOR_WHITE);

@@ -1,4 +1,4 @@
-"""Blick: starts everything. Camera + gaze, classifier, intent, board A (+ pager on USB if present),
+"""Gaze: starts everything. Camera + gaze, classifier, intent, board A (+ pager on USB if present),
 router, and the dashboard on http://127.0.0.1:8000
 
     .venv/bin/python -m app.main            # add --strict for the stricter ask rules
@@ -34,7 +34,7 @@ BEDSIDE_MAC = os.environ.get("BEDSIDE_MAC", "44:1B:F6:77:A7:7C").upper()
 PAGER_MAC = os.environ.get("PAGER_MAC", "44:1B:F6:77:76:FC").upper()
 
 
-class Blick:
+class Gaze:
     def __init__(self, strict: bool = False, camera_index: int | None = None):
         load_dotenv(ROOT / ".env")
         self.person = os.environ.get("PERSON", "anna")
@@ -59,7 +59,7 @@ class Blick:
         self.snapshot: dict = {}
 
     # ---------------------------------------------------------------- lifecycle
-    def start(self) -> "Blick":
+    def start(self) -> "Gaze":
         self.a.start()
         if self.b is not None:
             self.b.start()
@@ -72,7 +72,7 @@ class Blick:
         self.tracker.on_sample(self.on_sample)
         self.tracker.start()
         threading.Thread(target=self._ticker, daemon=True).start()
-        self.note("start", "Blick startad" + ("" if self.clf else ": kalibrera först"))
+        self.note("start", "Gaze startad" + ("" if self.clf else ": kalibrera först"))
         if self.a.online:
             self.a.state("IDLE")
         return self
@@ -206,7 +206,7 @@ class Blick:
             if not from_board:
                 self.a.state("PAUSE" if paused else "IDLE")
             self.intent_view.update(state="paused" if paused else "watch", target=None, progress=0.0)
-            self.note("pause", "Blick pausad" if paused else "Blick igång igen")
+            self.note("pause", "Gaze pausad" if paused else "Gaze igång igen")
 
     # ---------------------------------------------------------------- calibration
     def _prompt(self, text: str) -> None:
@@ -303,8 +303,8 @@ def main() -> None:
     ap.add_argument("--strict", action="store_true")
     ap.add_argument("--port", type=int, default=8000)
     args = ap.parse_args()
-    blick = Blick(strict=args.strict).start()
-    uvicorn.run(create_app(blick), host="127.0.0.1", port=args.port, log_level="warning")
+    gaze = Gaze(strict=args.strict).start()
+    uvicorn.run(create_app(gaze), host="127.0.0.1", port=args.port, log_level="warning")
 
 
 if __name__ == "__main__":

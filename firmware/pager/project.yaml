@@ -76,7 +76,7 @@ code:
       screen.clear();
       switch (pState) {
         case P_IDLE:
-          centerText("BLICK", 16, 2, ST7735_TFT::COLOR_BLUE);
+          centerText("GAZE", 16, 2, ST7735_TFT::COLOR_BLUE);
           centerText("Inga onskemal", 48, 1, ST7735_TFT::COLOR_WHITE);
           break;
         case P_ALERT:

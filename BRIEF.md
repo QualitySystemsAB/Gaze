@@ -1,4 +1,4 @@
-# Blick: build brief (Fixathon Skåne, Saturday 12 Dec 2026)
+# Gaze: build brief (Fixathon Skåne, Saturday 12 Dec 2026)
 
 You are the coding agent for Team 5 at Fixathon Skåne (Norrsken's "Prompt What Matters"), Physical AI track 1 (Atech). **The team switched idea at about 12:00.** Code freeze 16:30. Submission closes 17:45. Read this whole file, then do "First steps" (section 9) in order.
 
@@ -8,18 +8,18 @@ Team: Furat (LOIs, pitch), Ahmad (ML: gaze and intent), David (Atech firmware, E
 
 ## 1. What we build
 
-**Blick**: a person who can only move their eyes (ALS, locked-in syndrome, high spinal cord injury, severe CP, Rett syndrome, intubated ICU patients) asks for real things in the room by looking at them. No screen in front of the face, no headset, no symbols to learn: the room is the keyboard.
+**Gaze**: a person who can only move their eyes (ALS, locked-in syndrome, high spinal cord injury, severe CP, Rett syndrome, intubated ICU patients) asks for real things in the room by looking at them. No screen in front of the face, no headset, no symbols to learn: the room is the keyboard.
 
 - A webcam faces the person. MediaPipe tracks gaze and blinks locally on the laptop.
 - 4 to 6 targets around the "bed": real objects (water glass, blanket, phone, TV remote) and printed cards (TOALETT, ONT, VÄND MIG). One extra target is the caregiver's chair.
 - **The AI separates looking from asking** (the "Midas touch" problem in gaze interfaces). Signals: dwell, repeated returns, and the eye-pointing pattern object, then caregiver, then object again, which families already read by hand.
-- Blick confirms before acting: "Vill du ha vatten? Blinka två gånger." A double blink means yes.
-- If someone is at the bedside (distance sensor), Blick says the request aloud. If nobody is there, it pages the caregiver's pager (board B) over ESP-NOW. The caregiver taps "Kommer" and the person hears and sees "Hjälp kommer".
+- Gaze confirms before acting: "Vill du ha vatten? Blinka två gånger." A double blink means yes.
+- If someone is at the bedside (distance sensor), Gaze says the request aloud. If nobody is there, it pages the caregiver's pager (board B) over ESP-NOW. The caregiver taps "Kommer" and the person hears and sees "Hjälp kommer".
 - Claude sets up the room from one photo: which objects are there, where, and a natural Swedish request for each.
-- Blick learns this person's own "I want" pattern from confirmed and rejected requests.
-- **Blickspråk** (section 4b): a small gaze grammar. Sequences of looks, blinks and a switch press become sentences ("glass, you, glass" = "Kan du ge mig vattnet?"). Five targets give about 14 messages, which is why webcam-grade gaze is enough.
+- Gaze learns this person's own "I want" pattern from confirmed and rejected requests.
+- **Gazespråk** (section 4b): a small gaze grammar. Sequences of looks, blinks and a switch press become sentences ("glass, you, glass" = "Kan du ge mig vattnet?"). Five targets give about 14 messages, which is why webcam-grade gaze is enough.
 
-Context for README and deck (not for code): today, eye pointing and E-Tran boards need a caregiver who is watching and guessing. Tobii Dynavox (Swedish, the world leader) makes screen-based eye-gaze AAC: the person looks at symbols on a screen mounted in front of the face. Research has tried gaze selection of real objects (a 2016 locked-in study used a static image; robot-arm studies use head-mounted eye trackers, which are expensive and which some people cannot tolerate). Blick uses an ordinary webcam, real objects, and closes the loop to a caregiver.
+Context for README and deck (not for code): today, eye pointing and E-Tran boards need a caregiver who is watching and guessing. Tobii Dynavox (Swedish, the world leader) makes screen-based eye-gaze AAC: the person looks at symbols on a screen mounted in front of the face. Research has tried gaze selection of real objects (a 2016 locked-in study used a static image; robot-arm studies use head-mounted eye trackers, which are expensive and which some people cannot tolerate). Gaze uses an ordinary webcam, real objects, and closes the loop to a caregiver.
 
 ## 2. Hardware
 
@@ -44,7 +44,7 @@ Ask the user which board model they have (`atech list-boards`, probably `14port`
 | speaker | speaker | [1, 2] | question and request voice (if PCM streaming is good enough) and chimes |
 | st7735_tft | screen | [3, 4] | "VATTEN?", "Skickat", "Hjalp kommer" |
 | neopixel | grid | 5 | dwell progress (fills pixel by pixel), state colour |
-| button | care | 6 | caregiver at the bed: tap = done/reset, long press = pause Blick |
+| button | care | 6 | caregiver at the bed: tap = done/reset, long press = pause Gaze |
 | button | switch | 9 (ask) | Anna's switch: tap, double tap, hold (section 4b) |
 | distance_sensor | bedside | 7 | points at where a caregiver stands: someone there means speak aloud, empty means page |
 
@@ -88,7 +88,7 @@ app/
   gaze.py                camera thread + MediaPipe, feature vector and blink signal per frame
   calib.py               per-person calibration and the gaze-to-target classifier
   intent.py              looking vs asking, double-blink confirm, per-person learning
-  grammar.py             Blickspråk: token stream to commands (section 4b)
+  grammar.py             Gazespråk: token stream to commands (section 4b)
   grammar.yaml           the rules, written over target types, not specific objects
   scene.py               Claude: photo to targets and Swedish phrases
   voice.py               Swedish TTS, phrase cache, PCM chunking
@@ -128,11 +128,11 @@ data/people/anna.jsonl   request log with gaze features and outcome (no images)
 - Then state ASK: voice "Vill du ha vatten? Blinka två gånger för ja." Grid pulses yellow, screen "VATTEN?".
 - Double blink = two blinks (blink score above 0.5 for 80 to 500 ms) within 1.2 s, inside a 5 s window. Ignore the first 300 ms after the question ends. No double blink in 5 s: "Okej." and a 5 s cooldown on that target.
 - **Acceptance test: a person looks around the room naturally for 60 s and nothing triggers.** Run it and report the number of false triggers.
-- Learning: log every ASK with its features (dwell, returns, pattern, time of day) and the outcome (yes, no, timeout) to `data/people/anna.jsonl`. With 10 or more outcomes, fit a small logistic regression per person and use it instead of the fixed rules. Seed about two weeks of plausible history, label it "demodata" in the UI, and show "Blick har lärt sig Annas mönster" with the 2 or 3 strongest signals.
+- Learning: log every ASK with its features (dwell, returns, pattern, time of day) and the outcome (yes, no, timeout) to `data/people/anna.jsonl`. With 10 or more outcomes, fit a small logistic regression per person and use it instead of the fixed rules. Seed about two weeks of plausible history, label it "demodata" in the UI, and show "Gaze har lärt sig Annas mönster" with the 2 or 3 strongest signals.
 
-### 4b. grammar.py: Blickspråk (gaze grammar)
+### 4b. grammar.py: Gazespråk (gaze grammar)
 
-Why it matters for the pitch: rule 1 is what developmental psychology calls a protoimperative (Bates, Camaioni and Volterra, 1975): look at the thing, at the adult, back at the thing, meaning "give me". Every person reads it without training; Blick reads it too. Rule 3 is the protodeclarative ("look at that").
+Why it matters for the pitch: rule 1 is what developmental psychology calls a protoimperative (Bates, Camaioni and Volterra, 1975): look at the thing, at the adult, back at the thing, meaning "give me". Every person reads it without training; Gaze reads it too. Rule 3 is the protodeclarative ("look at that").
 
 Tokens (from intent.py and board A):
 - `FIX(t)`: a fixation of at least 300 ms on target t (merge repeats, ignore `none`).
@@ -149,7 +149,7 @@ Rules (X, X2 = OBJECT or DEVICE; P = PERSON; F = CONTACT):
 | 2 | X, X2, P within 6 s | two things: "Kan du ge mig vattnet och telefonen?" | double blink |
 | 3 | P, X, P within 4 s | X's `share_sv`: "Titta, telefonen." | double blink |
 | 4 | F, PHONE within 4 s | "Kan du ringa Erik?" | double blink |
-| 5 | PAIN | auditory scan: Blick says "Huvudet? Bröstet? Magen? Benen?" one at a time, lighting one grid pixel per option; a double blink picks one: "Jag har ont i magen." Paged with priority (red on the pager) | the scan |
+| 5 | PAIN | auditory scan: Gaze says "Huvudet? Bröstet? Magen? Benen?" one at a time, lighting one grid pixel per option; a double blink picks one: "Jag har ont i magen." Paged with priority (red on the pager) | the scan |
 | 6 | X dwell 2 s (intent.py rule) | X's `ask_sv`; paged as "VILL HA: VATTEN" when nobody is at the bed | double blink |
 | 7 | P, then BLINK2 | "Tack." | none |
 | 8 | the caregiver asks a question (dashboard button "Fråga") | BLINK2 = "Ja.", CLOSE = "Nej.", said aloud | none |
@@ -208,7 +208,7 @@ Message (packed struct): magic `"BLIK"` (4 bytes), `type`, `word[16]`, `seq`.
 | 1 REQUEST | bedside | confirmed request, word = VATTEN |
 | 2 COMING | pager | caregiver tapped their button |
 | 3 DONE | bedside | caregiver tapped done at the bed |
-| 4 CANCEL | bedside | person cancelled or Blick paused |
+| 4 CANCEL | bedside | person cancelled or Gaze paused |
 
 - Pager on REQUEST: grid pulses orange, chime (again every 10 s), screen "VILL HA:" plus the word plus seconds waiting, button lit red. Tap: send COMING, grid green for 3 s, screen "Du kommer".
 - Bedside resends REQUEST every 3 s until COMING arrives (max 10 times).
@@ -276,7 +276,7 @@ Fallback if ESP-NOW does not work by 14:30: plug the pager into the laptop as we
 
 - The face video never leaves the laptop and is never stored: MediaPipe runs locally. Only the setup photo of the objects goes to Claude, once.
 - The pager and the log show words only, never images.
-- Long press on the care button pauses Blick (camera off, grid off). Blick never acts without a double-blink yes.
+- Long press on the care button pauses Gaze (camera off, grid off). Gaze never acts without a double-blink yes.
 - It is a communication aid, not a medical alarm: it does not replace the call bell.
 
 ## 7. Demo script (6 minutes at the table, and the 45 to 60 s video)
@@ -286,12 +286,12 @@ Roles: one teammate is "Anna" in a chair (the bed), head still, no glasses if po
 1. Open: "Anna har ALS. Hon kan inte prata eller röra händerna. Hon kan röra ögonen."
 2. Setup (done beforehand, show the result): one photo, Claude found the glass, the blanket, the phone and the TOALETT card.
 3. Anna looks around the room. Nothing happens: looking is not asking.
-4. The nurse sits at the bed (centre seat, the distance sensor sees them). Anna looks at the glass, at the nurse, back at the glass. The screen shows "VATTEN > DU > VATTEN"; Blick asks, she blinks twice, Blick says "Kan du ge mig vattnet?"
+4. The nurse sits at the bed (centre seat, the distance sensor sees them). Anna looks at the glass, at the nurse, back at the glass. The screen shows "VATTEN > DU > VATTEN"; Gaze asks, she blinks twice, Gaze says "Kan du ge mig vattnet?"
 5. Anna looks at Erik's photo, then the phone: "Kan du ringa Erik?"
-6. The nurse leaves for "the corridor" with the pager. Anna looks at the ONT card; Blick scans "Huvudet? Bröstet? Magen?" and she blinks twice at "Magen". The pager turns red: "ONT: MAGE". The nurse taps; the bedside plays the motif and says "Hjälp kommer." The dashboard shows the response time.
+6. The nurse leaves for "the corridor" with the pager. Anna looks at the ONT card; Gaze scans "Huvudet? Bröstet? Magen?" and she blinks twice at "Magen". The pager turns red: "ONT: MAGE". The nurse taps; the bedside plays the motif and says "Hjälp kommer." The dashboard shows the response time.
 7. If there is time: Anna holds the switch, an urgent page.
-8. Dashboard: the rule that fired for each request, "Blick har lärt sig Annas mönster" (demodata), and "the face video never leaves the room".
-9. Close: "Eye gaze used to need a screen in front of your face. Blick puts it in the room."
+8. Dashboard: the rule that fired for each request, "Gaze har lärt sig Annas mönster" (demodata), and "the face video never leaves the room".
+9. Close: "Eye gaze used to need a screen in front of your face. Gaze puts it in the room."
 
 The video must show the Atech hardware in action, with a voiceover.
 

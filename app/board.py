@@ -1,5 +1,5 @@
 """One worker thread owns each board: an action queue (one action at a time, each waits for its ack)
-and an event reader. If a board is missing, the link runs offline and the rest of Blick keeps going.
+and an event reader. If a board is missing, the link runs offline and the rest of Gaze keeps going.
 """
 
 from __future__ import annotations
@@ -67,7 +67,7 @@ class BoardLink:
         self._q.put(("say", text, done))
 
     def flush_speech(self) -> None:
-        """Drop queued speech (e.g. when Blick is paused)."""
+        """Drop queued speech (e.g. when Gaze is paused)."""
         kept = []
         while True:
             try:
